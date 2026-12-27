@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffc72e">
+<title>¡A que no me conoces! · El juego de la familia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<!-- PeerJS: conexión directa entre dispositivos. Si falla el primer CDN, se usa el segundo. -->
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script>window.Peer || document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"><\/script>');</script>
+<style>
+:root{
+  --fondo:#ffc72e; --crema:#fff6dd; --tinta:#2b1230; --tinta2:#6a4a63; --borde:#e8d29b;
+  --morado:#6a1b9a; --bien:#1b7a35; --mal:#c01f36;
+  --op0:#cf2138; --op1:#1c5bc9; --op2:#1c7d38; --op3:#c24e00;
+  --titulo:'Lilita One','Arial Black',system-ui,sans-serif;
+  --texto:'Rubik',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--fondo);color:var(--tinta);font-family:var(--texto);font-size:17px;line-height:1.4;min-height:100vh;min-height:100dvh}
+h1,h2,h3{font-family:var(--titulo);font-weight:400;line-height:1.08;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:4px solid var(--morado);outline-offset:3px}
+svg{display:block}
+[hidden]{display:none!important}
+
+#app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
+  padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.centro{margin:auto;width:100%;max-width:560px;display:flex;flex-direction:column;gap:18px}
+.ancho{max-width:1080px}
+.txtc{text-align:center}
+.suave{color:var(--tinta2)}
+.tarjeta{background:var(--crema);border-radius:24px;padding:20px}
+
+.btn{display:block;width:100%;min-height:58px;padding:14px 22px;border-radius:18px;background:var(--tinta);color:#fff;
+  font-family:var(--titulo);font-size:1.3rem;line-height:1.15;box-shadow:0 5px 0 #0008;transition:transform .08s,box-shadow .08s}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #0008}
+.btn:disabled{background:#8d7b8c;box-shadow:none}
+.btn small{display:block;font-family:var(--texto);font-size:.95rem;font-weight:500;margin-top:3px}
+.btn.claro{background:var(--crema);color:var(--tinta);box-shadow:0 5px 0 #b98500}
+.enlace{background:none;text-decoration:underline;text-underline-offset:3px;padding:12px;font-weight:500;min-height:44px}
+.error{background:#ffe1df;color:#8b1022;border-radius:14px;padding:12px 16px;font-weight:500}
+
+/* Inicio */
+.fila-avatares{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.inicio h1{font-size:clamp(2.7rem,12vw,5rem);text-align:center}
+.inicio .fila-avatares>*{animation:salto 2.8s ease-in-out infinite}
+.inicio .fila-avatares>:nth-child(2n){animation-delay:.35s}
+.inicio .fila-avatares>:nth-child(3n){animation-delay:.8s}
+@keyframes salto{0%,70%,100%{transform:none}80%{transform:translateY(-10px) rotate(-3deg)}90%{transform:translateY(0) rotate(2deg)}}
+
+/* Código */
+.campo-codigo{width:100%;text-align:center;font-family:var(--titulo);font-size:3.4rem;letter-spacing:.18em;text-indent:.18em;text-transform:uppercase;
+  background:#fff;border:3px solid var(--tinta);border-radius:18px;padding:8px}
+.campo-codigo::placeholder{color:#d9cdbb}
+.codigo{font-family:var(--titulo);font-size:clamp(4.5rem,17vw,10rem);line-height:.95;letter-spacing:.08em;margin-right:-.08em}
+
+/* Sala de espera (TV) */
+.sala{flex:1;display:grid;gap:18px;width:100%;max-width:1500px;margin:auto;align-content:center}
+.sala-cab{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;justify-content:center}
+.sala-cab p{font-size:clamp(1rem,1.7vw,1.5rem);font-weight:500;overflow-wrap:anywhere}
+.rejilla{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pers{background:#fff6dd80;border-radius:22px;padding:12px 8px;text-align:center;transition:background .3s;min-width:0;width:100%}
+.pers svg{width:min(100%,130px);margin:0 auto;filter:grayscale(1);opacity:.5;transition:filter .3s,opacity .3s}
+.pers.on{background:var(--crema)}
+.pers.on svg{filter:none;opacity:1}
+.pers.listo{box-shadow:0 0 0 5px var(--bien)}
+.pers b{display:block;font-family:var(--titulo);font-weight:400;font-size:clamp(1.15rem,2.2vw,1.9rem)}
+.pers span{display:block;font-size:clamp(.85rem,1.3vw,1.1rem);font-weight:500}
+.pers.listo span{color:var(--bien);font-weight:700}
+.control{display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.segm{display:flex;gap:8px}
+.segm button{width:58px;height:58px;border-radius:16px;background:#fff;border:3px solid var(--tinta);font-family:var(--titulo);font-size:1.5rem}
+.segm button[aria-pressed=true]{background:var(--tinta);color:#fff}
+@media (min-width:900px) and (orientation:landscape){
+  .sala{grid-template-columns:minmax(300px,5fr) 8fr;column-gap:32px;align-items:center}
+  .sala .rejilla{grid-row:span 2}
+  .codigo{font-size:clamp(5rem,11vw,11rem)}
+}
+
+/* Formulario del móvil */
+.form{max-width:620px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.quien{display:flex;align-items:center;gap:14px}
+.quien svg{width:76px;flex:none}
+.quien h2{font-size:1.9rem}
+.preg label{display:block;font-weight:700;margin-bottom:7px}
+.preg{padding:16px 18px}
+.campo{width:100%;background:#fff;border:2px solid #9a8394;border-radius:12px;padding:12px 14px;font-size:17px;min-height:48px}
+.campo:focus{border-color:var(--morado);outline:3px solid #6a1b9a40}
+.campo+.campo{margin-top:8px}
+.campo::placeholder{color:#85707f}
+.campo.buena{border-color:var(--bien)}
+.barra-fija{position:sticky;bottom:0;background:var(--fondo);padding:12px 0 6px;display:flex;flex-direction:column;gap:8px}
+.extra-cab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* Pregunta */
+.juego{flex:1;display:flex;flex-direction:column;gap:clamp(10px,2vh,22px);width:100%;max-width:1600px;margin:0 auto}
+.linea{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700;font-size:clamp(1rem,1.7vw,1.6rem)}
+.seg{font-family:var(--titulo);font-weight:400;font-size:clamp(1.8rem,4vw,3.6rem);line-height:1;min-width:1.4em;text-align:right;font-variant-numeric:tabular-nums}
+.tiempo{height:clamp(14px,2.4vh,26px);border-radius:99px;background:#fff6dd;overflow:hidden}
+.tiempo i{display:block;height:100%;background:var(--morado);border-radius:99px;transform-origin:left}
+.tiempo.poco i{background:var(--mal)}
+.enunciado{flex:1;display:grid;place-items:center;text-align:center;padding:clamp(18px,4vh,48px) clamp(16px,4vw,64px)}
+.enunciado h2{font-size:clamp(1.8rem,4.6vw,4.8rem);overflow-wrap:anywhere}
+.enunciado.larga h2{font-size:clamp(1.5rem,3.4vw,3.4rem)}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,1.4vw,20px)}
+.op{display:flex;align-items:center;gap:clamp(10px,1.3vw,20px);color:#fff;border-radius:20px;padding:clamp(12px,2.2vh,26px) clamp(12px,1.6vw,26px);
+  min-height:clamp(74px,14vh,150px);font-weight:700;font-size:clamp(1.1rem,2.2vw,2.3rem);line-height:1.15;text-align:left;width:100%;min-width:0}
+.op .txt{overflow-wrap:anywhere;min-width:0;flex:1}
+.op .letra{flex:none;width:1.75em;height:1.75em;border-radius:50%;background:#fff;color:var(--tinta);display:grid;place-items:center;font-family:var(--titulo);font-weight:400}
+.op0{background:var(--op0)}.op1{background:var(--op1)}.op2{background:var(--op2)}.op3{background:var(--op3)}
+@media (max-width:620px){.host .ops{grid-template-columns:1fr}.host .op{min-height:62px}}
+
+.fin{display:flex;align-items:center;gap:14px}
+.mus{width:48px;height:48px;padding:10px;border-radius:14px;background:#fff;color:var(--tinta);flex:none}
+
+.sint{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.sint button{min-height:44px;padding:6px 4px;border-radius:12px;background:#fff;border:2px solid var(--tinta);font-weight:700;font-size:1rem}
+.sint button[aria-pressed=true]{background:var(--tinta);color:#fff}
+
+/* Galería de avatares */
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:10px}
+.galeria button{background:var(--crema);border-radius:18px;padding:7px;border:4px solid transparent}
+.galeria button[aria-pressed=true]{border-color:var(--tinta);background:#fff}
+.galeria button:disabled{background:#fff6dd80}
+.galeria button:disabled svg{filter:grayscale(1);opacity:.45}
+
+/* Móvil jugando */
+.movil .ops{flex:1;grid-template-columns:1fr;grid-auto-rows:1fr}
+.movil .op{font-size:clamp(1.2rem,5.4vw,1.8rem);min-height:64px;box-shadow:0 5px 0 #0005}
+.movil .op:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 #0005}
+.movil .op:disabled{box-shadow:none}
+.movil .ops.fuera .op{background:#705d73;opacity:.8}
+.movil .ops.elegida .op:not(.mia){opacity:.3}
+.movil .op.mia{outline:5px solid var(--tinta);outline-offset:2px}
+@media (orientation:landscape) and (max-height:560px){.movil .ops{grid-template-columns:1fr 1fr}}
+.aviso{display:flex;align-items:center;gap:14px;font-family:var(--titulo);font-size:1.45rem;line-height:1.15;padding:14px 18px}
+.aviso svg{width:72px;flex:none}
+
+/* Resultado */
+.res{flex:1;display:grid;gap:clamp(14px,2vw,28px);width:100%;max-width:1600px;margin:0 auto;align-content:center}
+.res>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+.res h2{font-size:clamp(1.5rem,2.8vw,2.8rem);overflow-wrap:anywhere}
+.res .op{min-height:0;font-size:clamp(1.05rem,1.7vw,1.7rem);flex-wrap:wrap;padding:12px 16px}
+.res .ops{grid-template-columns:1fr}
+.res .op.no{background:#705d73}
+.res .op.si{outline:6px solid var(--tinta);outline-offset:0}
+.res .op.si .letra{background:var(--tinta);color:#fff}
+.votos{display:flex;gap:4px;margin-left:auto}
+.votos span{background:var(--crema);border-radius:12px;padding:3px}
+.votos svg{width:clamp(30px,3vw,48px)}
+@media (min-width:900px){.res{grid-template-columns:7fr 5fr;align-items:center}}
+.tabla{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px}
+.tabla li{display:grid;grid-template-columns:1.5em auto 1fr auto auto;gap:10px;align-items:center;font-weight:700;font-size:clamp(1rem,1.6vw,1.5rem)}
+.tabla svg{width:clamp(38px,3.6vw,58px)}
+.tabla .n{font-family:var(--titulo);font-weight:400;text-align:center}
+.tabla .pts{font-variant-numeric:tabular-nums;text-align:right;min-width:3em}
+.tabla .mas{color:var(--bien);font-variant-numeric:tabular-nums;font-size:.9em}
+.tabla li.yo{background:#ffe08a;border-radius:14px;margin:0 -8px;padding:2px 8px}
+.grande{font-family:var(--titulo);font-size:clamp(3rem,16vw,5rem);line-height:1}
+.cara svg{width:min(48vw,34vh,220px);margin:0 auto}
+.bien{color:var(--bien)}.mal{color:var(--mal)}
+
+/* Podio y repaso */
+.final{width:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.final h1{font-size:clamp(2.4rem,7vw,5rem);text-align:center}
+.podio{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,1.4vw,18px);align-items:end;max-width:820px;width:100%;margin:0 auto}
+.podio>div{text-align:center;min-width:0}
+.podio svg{width:min(88%,150px);margin:0 auto 4px}
+.podio b{display:block;font-family:var(--titulo);font-weight:400;font-size:clamp(1.2rem,3vw,2.1rem)}
+.peld{background:var(--crema);border-radius:18px 18px 0 0;display:flex;flex-direction:column;justify-content:center;align-items:center;transform-origin:bottom;animation:sube .7s cubic-bezier(.2,1.2,.4,1) backwards;font-weight:700;font-variant-numeric:tabular-nums}
+.peld strong{font-family:var(--titulo);font-weight:400;font-size:clamp(2.2rem,6vw,4rem);line-height:1}
+.p1 .peld{height:clamp(130px,24vh,230px);background:var(--tinta);color:#fff;animation-delay:.6s}
+.p2 .peld{height:clamp(112px,19vh,172px);animation-delay:.3s}
+.p3 .peld{height:clamp(94px,14vh,125px)}
+@keyframes sube{from{transform:scaleY(0)}}
+.repaso{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.repaso article{display:flex;flex-direction:column;gap:10px}
+.repaso h3{font-size:1.35rem;overflow-wrap:anywhere}
+.correcta{background:var(--bien);color:#fff;border-radius:12px;padding:8px 12px;font-weight:700;overflow-wrap:anywhere}
+.eligio{list-style:none;padding:0;display:grid;gap:6px}
+.eligio li{display:grid;grid-template-columns:34px 4.2em 1fr;gap:8px;align-items:center;font-size:1rem}
+.eligio span{overflow-wrap:anywhere;font-weight:500}
+.botonera{display:flex;gap:12px;flex-wrap:wrap}
+.botonera .btn{flex:1 1 240px}
+.papel{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.papel i{position:absolute;top:-30px;width:12px;height:18px;animation:cae linear forwards}
+@keyframes cae{to{transform:translateY(110vh) rotate(720deg)}}
+
+#banda{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--tinta);color:#fff;border-radius:14px;padding:12px 18px;font-weight:500;z-index:10;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}.papel{display:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<div id="banda" role="status" hidden></div>
+<noscript>Este juego necesita JavaScript activado.</noscript>
+
+<script>
+'use strict';
+/* ============================================================
+   1. CONFIGURACIÓN Y DATOS
+   ============================================================ */
+const PREFIJO = 'aqnmc-familia-armg-';          // prefijo único: evita chocar con otras apps de PeerJS
+const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin O/0, I/1/L: se confunden en la tele
+const TIEMPO = 20000;                           // milisegundos por pregunta
+const ESPERA = 6000;                            // milisegundos que se ve el resultado antes de pasar solo
+const MINIMO = 4;                               // respuestas mínimas para estar "Listo"
+const POR_PARTIDA = 10;                         // preguntas personales de cada partida, sacadas del banco TEMAS
+const MAX_EXTRA = 3;                            // preguntas de familia por persona
+const CLAVE_SALA = 'aqnmc-sala';
+
+const FAMILIA = {
+  marty:  {nombre:'Marty'},
+  isidro: {nombre:'Isidro'},
+  marta:  {nombre:'Marta'},
+  juan:   {nombre:'Juan'},
+  rocio:  {nombre:'Rocío'},
+  david:  {nombre:'David'}
+};
+const IDS = Object.keys(FAMILIA);
+const nom = id => FAMILIA[id].nombre;
+
+const TEMAS = [
+  {id:'comida', form:'¿Cuál es tu comida favorita?', ej:'Croquetas de la abuela',
+   dir:n=>`¿Cuál es la comida favorita de ${n}?`, inv:a=>`¿Quién dice que su comida favorita es «${a}»?`,
+   relleno:['Lasaña','Tortilla de patatas','Sushi','Paella','Hamburguesa con queso','Macarrones con tomate','Salmorejo','Huevos fritos con patatas','Pollo asado']},
+  {id:'odio', form:'¿Qué comida no soportas?', ej:'Coliflor',
+   dir:n=>`¿Qué comida no soporta ${n}?`, inv:a=>`¿Quién no soporta comer «${a}»?`,
+   relleno:['Coles de Bruselas','Hígado encebollado','Brócoli','Caracoles','Aceitunas','Queso azul','Berenjena','Anchoas','Sopa de pescado']},
+  {id:'viaje', form:'¿Cuál es tu destino de viaje soñado?', ej:'Japón',
+   dir:n=>`¿Cuál es el destino de viaje soñado de ${n}?`, inv:a=>`¿Quién sueña con viajar a este sitio: «${a}»?`,
+   relleno:['Nueva York','Islandia','Maldivas','Egipto','Australia','Hawái','Laponia','Perú','Tailandia']},
+  {id:'poder', form:'¿Qué superpoder te gustaría tener?', ej:'Teletransportarme',
+   dir:n=>`¿Qué superpoder le gustaría tener a ${n}?`, inv:a=>`¿Quién elegiría este superpoder: «${a}»?`,
+   relleno:['Volar','Ser invisible','Leer la mente','Parar el tiempo','Hablar con los animales','Superfuerza','Viajar en el tiempo','No tener que dormir','Clonarme']},
+  {id:'fobia', form:'¿Qué te da fobia o repelús?', ej:'Las cucarachas',
+   dir:n=>`¿Qué le da fobia o repelús a ${n}?`, inv:a=>`¿A quién le da fobia o repelús esto: «${a}»?`,
+   relleno:['Las arañas','Los payasos','Las alturas','Tocar algodón','Las serpientes','Los pies ajenos','Las agujas','Las palomas','Pelos en la ducha']},
+  {id:'peli', form:'¿Cuál es tu película o serie favorita?', ej:'La que ves una y otra vez',
+   dir:n=>`¿Cuál es la película o serie favorita de ${n}?`, inv:a=>`¿Quién tiene como película o serie favorita «${a}»?`,
+   relleno:['Titanic','Friends','El rey león','Harry Potter','Aquí no hay quien viva','Los Simpson','Solo en casa','Stranger Things','Regreso al futuro']},
+  {id:'karaoke', form:'¿Qué canción cantarías en un karaoke?', ej:'La que te sabes entera',
+   dir:n=>`¿Qué canción cantaría ${n} en un karaoke?`, inv:a=>`¿Quién cantaría «${a}» en un karaoke?`,
+   relleno:['Bohemian Rhapsody','La Macarena','Mi gran noche','Despacito','Waka Waka','Dancing Queen','Sobreviviré','Livin’ la vida loca','Color esperanza']},
+  {id:'loteria', form:'¿Qué harías si te tocara la lotería?', ej:'Comprarme una casa en la playa',
+   dir:n=>`¿Qué haría ${n} si le tocara la lotería?`, inv:a=>`¿Quién haría esto si le tocara la lotería: «${a}»?`,
+   relleno:['Dar la vuelta al mundo','Comprar un barco','Dejar de trabajar','No contárselo a nadie','Hacer una fiesta enorme','Comprar una isla','Repartirlo con la familia','Contratar un cocinero','Guardarlo todo en el banco']},
+  {id:'mania', form:'¿Qué manía rara tienes?', ej:'Comprobar la puerta tres veces',
+   dir:n=>`¿Qué manía rara tiene ${n}?`, inv:a=>`¿Quién tiene esta manía: «${a}»?`,
+   relleno:['Oler los libros nuevos','Ordenar por colores','Poner el volumen en número par','No pisar las rayas del suelo','Dormir con calcetines','Hablar con las plantas','Doblar las bolsas en triángulo','Mirar debajo de la cama','Oler la comida antes de probarla']},
+  {id:'nadie', form:'¿Qué haces cuando nadie te ve?', ej:'Bailar en la cocina',
+   dir:n=>`¿Qué hace ${n} cuando nadie le ve?`, inv:a=>`¿Quién hace esto cuando nadie le ve: «${a}»?`,
+   relleno:['Cantar delante del espejo','Comer directamente de la nevera','Hablar a solas','Ensayar discursos','Poner caras raras','Beber del cartón de leche','Bailar en pijama','Cotillear por la ventana','Comerse el último trozo']},
+  {id:'postre', form:'¿Cuál es tu postre o dulce favorito?', ej:'Tarta de queso',
+   dir:n=>`¿Cuál es el postre favorito de ${n}?`, inv:a=>`¿Quién dice que su postre favorito es «${a}»?`,
+   relleno:['Arroz con leche','Tarta de queso','Helado de chocolate','Natillas','Flan de huevo','Torrijas','Tiramisú','Churros con chocolate','Brownie']},
+  {id:'animal', form:'Si fueras un animal, ¿cuál serías?', ej:'Un gato dormilón',
+   dir:n=>`Si ${n} fuera un animal, ¿cuál sería?`, inv:a=>`¿Quién dice que sería este animal: «${a}»?`,
+   relleno:['Un delfín','Un perezoso','Un águila','Un león','Un pingüino','Un koala','Un zorro','Una tortuga','Un mono']},
+  {id:'isla', form:'¿Qué te llevarías a una isla desierta?', ej:'Mi almohada',
+   dir:n=>`¿Qué se llevaría ${n} a una isla desierta?`, inv:a=>`¿Quién se llevaría esto a una isla desierta: «${a}»?`,
+   relleno:['Un cuchillo','Una hamaca','Crema solar','Un balón','Una caña de pescar','Un mechero','Una guitarra','El móvil','Un libro gordo']},
+  {id:'invisible', form:'¿Qué harías si fueras invisible un día?', ej:'Colarme en el cine',
+   dir:n=>`¿Qué haría ${n} si fuera invisible un día?`, inv:a=>`¿Quién haría esto si fuera invisible un día: «${a}»?`,
+   relleno:['Dar sustos a todos','Colarme en un concierto','Escuchar qué dicen de mí','Viajar gratis en avión','Entrar en el Palacio Real','Mover cosas y hacer de fantasma','Colarme en un parque de atracciones','Cotillear a los vecinos']},
+  {id:'famoso', form:'¿Con qué famoso te irías a cenar?', ej:'Alguien que admires',
+   dir:n=>`¿Con qué famoso se iría a cenar ${n}?`, inv:a=>`¿Quién se iría a cenar con «${a}»?`,
+   relleno:['Rafa Nadal','Rosalía','Antonio Banderas','Shakira','Leo Messi','Penélope Cruz','David Broncano','Lola Índigo','Karlos Arguiñano']},
+  {id:'nino', form:'¿Qué querías ser de mayor cuando eras peque?', ej:'Astronauta',
+   dir:n=>`¿Qué quería ser ${n} de mayor?`, inv:a=>`¿Quién quería ser esto de mayor: «${a}»?`,
+   relleno:['Futbolista','Veterinario','Bombero','Cantante','Piloto','Detective','Bailarina','Heladero','Inventor']},
+  {id:'tarea', form:'¿Qué tarea de casa odias más?', ej:'Planchar',
+   dir:n=>`¿Qué tarea de casa odia más ${n}?`, inv:a=>`¿Quién odia esta tarea de casa: «${a}»?`,
+   relleno:['Fregar los platos','Limpiar el baño','Tender la ropa','Sacar la basura','Hacer la cama','Quitar el polvo','Doblar calcetines','Pasar la aspiradora','Limpiar los cristales']},
+  {id:'domingo', form:'¿Cuál es tu plan perfecto de domingo?', ej:'Peli y manta',
+   dir:n=>`¿Cuál es el plan perfecto de domingo de ${n}?`, inv:a=>`¿Quién dice que su domingo perfecto es «${a}»?`,
+   relleno:['Dormir hasta las doce','Comida en familia','Ir a la playa','Salir al campo','Maratón de series','No quitarme el pijama','Ir de tapas','Ver el fútbol','Una siesta eterna']},
+  {id:'risa', form:'¿Qué te hace reír siempre?', ej:'Las caídas tontas',
+   dir:n=>`¿Qué hace reír siempre a ${n}?`, inv:a=>`¿A quién le hace reír siempre esto: «${a}»?`,
+   relleno:['Los vídeos de gatos','Los chistes malos','Las cosquillas','Que alguien se tropiece','Los memes','Las imitaciones','Los sustos','La risa de otra persona']},
+  {id:'enfado', form:'¿Qué te saca de quicio?', ej:'Que mastiquen fuerte',
+   dir:n=>`¿Qué saca de quicio a ${n}?`, inv:a=>`¿A quién le saca de quicio esto: «${a}»?`,
+   relleno:['La gente impuntual','Que hablen en el cine','Los atascos','Que me interrumpan','El wifi lento','Esperar colas','Que dejen luces encendidas','Que me despierten','Perder las llaves']},
+  {id:'gasto', form:'¿En qué te gastas el dinero sin pensarlo?', ej:'En zapatillas',
+   dir:n=>`¿En qué se gasta el dinero ${n} sin pensarlo?`, inv:a=>`¿Quién se gasta el dinero sin pensarlo en esto: «${a}»?`,
+   relleno:['En comida','En ropa','En viajes','En libros','En videojuegos','En chuches','En regalos','En cosas para la casa','En entradas de conciertos']},
+  {id:'talento', form:'¿Cuál es tu talento oculto?', ej:'Silbar con los dedos',
+   dir:n=>`¿Cuál es el talento oculto de ${n}?`, inv:a=>`¿Quién dice que su talento oculto es «${a}»?`,
+   relleno:['Mover las orejas','Imitar voces','Dormirme en segundos','Hacer malabares','Aparcar a la primera','Encontrar cosas perdidas','Eructar el abecedario','Recordar cumpleaños','Hacer croquetas perfectas']},
+  {id:'desastre', form:'¿Qué se te da fatal?', ej:'Cantar',
+   dir:n=>`¿Qué se le da fatal a ${n}?`, inv:a=>`¿A quién se le da fatal esto: «${a}»?`,
+   relleno:['Cocinar','Bailar','Dibujar','Madrugar','Guardar secretos','Orientarme','Contar chistes','Las matemáticas','Montar muebles']},
+  {id:'emoji', form:'¿Qué emoji usas más?', ej:'😂',
+   dir:n=>`¿Qué emoji usa más ${n}?`, inv:a=>`¿Quién usa sin parar este emoji: «${a}»?`,
+   relleno:['😂','❤️','👍','😘','🤦','🥳','😱','🙄','💪']},
+  {id:'estacion', form:'¿Cuál es tu momento favorito del año?', ej:'La Nochebuena',
+   dir:n=>`¿Cuál es el momento del año favorito de ${n}?`, inv:a=>`¿Quién dice que su momento favorito del año es «${a}»?`,
+   relleno:['Las vacaciones de verano','La mañana de Reyes','Mi cumpleaños','La primavera','La Semana Santa','El primer día de playa','La feria','El otoño','La Nochevieja']},
+  {id:'desayuno', form:'¿Qué desayunas en un día perfecto?', ej:'Tostada con aceite',
+   dir:n=>`¿Qué desayuna ${n} en un día perfecto?`, inv:a=>`¿Quién desayuna esto en un día perfecto: «${a}»?`,
+   relleno:['Churros con chocolate','Tostada con tomate y jamón','Tortitas','Cereales','Fruta y yogur','Un cruasán','Solo café','Huevos revueltos','Galletas con leche']},
+  {id:'pizza', form:'¿Qué ingrediente nunca falta en tu pizza?', ej:'Mucho queso',
+   dir:n=>`¿Qué ingrediente nunca falta en la pizza de ${n}?`, inv:a=>`¿Quién siempre pide esto en su pizza: «${a}»?`,
+   relleno:['Champiñones','Pepperoni','Jamón','Piña','Aceitunas','Atún','Beicon','Cebolla','Extra de queso']},
+  {id:'casa', form:'¿Cuál es tu rincón favorito de la casa?', ej:'El sofá',
+   dir:n=>`¿Cuál es el rincón de casa favorito de ${n}?`, inv:a=>`¿Quién dice que su rincón favorito de la casa es «${a}»?`,
+   relleno:['La cama','La cocina','La terraza','La ducha','Delante de la nevera','El sillón','El escritorio','Junto a la ventana']},
+  {id:'salvar', form:'¿Qué objeto salvarías de un incendio?', ej:'Las fotos',
+   dir:n=>`¿Qué objeto salvaría ${n} de un incendio?`, inv:a=>`¿Quién salvaría esto de un incendio: «${a}»?`,
+   relleno:['El móvil','El álbum de fotos','El ordenador','La cartera','Un peluche','Las joyas','La consola','El jamón','Un jersey viejo']},
+  {id:'pasado', form:'¿A qué época viajarías en el tiempo?', ej:'Los años 80',
+   dir:n=>`¿A qué época viajaría ${n} en el tiempo?`, inv:a=>`¿Quién viajaría en el tiempo a «${a}»?`,
+   relleno:['La época de los dinosaurios','El antiguo Egipto','La Edad Media','La Antigua Roma','Los años 60','El futuro lejano','El Salvaje Oeste','La época de los piratas']},
+  {id:'cambio', form:'¿Qué personaje de ficción te gustaría ser?', ej:'Un mago',
+   dir:n=>`¿Qué personaje de ficción le gustaría ser a ${n}?`, inv:a=>`¿A quién le gustaría ser este personaje: «${a}»?`,
+   relleno:['Sherlock Holmes','Robin Hood','Peter Pan','Mary Poppins','Indiana Jones','Hermione','Spiderman','Don Quijote','Pippi Calzaslargas']},
+  {id:'aprender', form:'¿Qué te gustaría aprender a hacer?', ej:'Tocar el piano',
+   dir:n=>`¿Qué le gustaría aprender a hacer a ${n}?`, inv:a=>`¿A quién le gustaría aprender esto: «${a}»?`,
+   relleno:['Surfear','Tocar la guitarra','Hablar japonés','Bailar salsa','Coser','Pilotar un avión','Hacer magia','Cocinar sushi','Bucear']},
+  {id:'locura', form:'¿Qué locura harías alguna vez en la vida?', ej:'Tirarme en paracaídas',
+   dir:n=>`¿Qué locura haría ${n} alguna vez en la vida?`, inv:a=>`¿Quién haría esta locura: «${a}»?`,
+   relleno:['Nadar con tiburones','Raparme la cabeza','Hacer puenting','Mudarme a otro país','Salir en un concurso de tele','Correr un maratón','Dormir en el desierto','Hacerme un tatuaje','Subir en globo']},
+  {id:'regalo', form:'¿Qué regalo te haría muchísima ilusión?', ej:'Un viaje sorpresa',
+   dir:n=>`¿Qué regalo le haría muchísima ilusión a ${n}?`, inv:a=>`¿A quién le haría muchísima ilusión este regalo: «${a}»?`,
+   relleno:['Una bici','Entradas para un concierto','Un perrito','Un reloj','Un día de spa','Una cámara de fotos','Un robot de cocina','Unas zapatillas','Una fiesta sorpresa']},
+  {id:'excusa', form:'¿Qué excusa pones para no salir?', ej:'Me duele la cabeza',
+   dir:n=>`¿Qué excusa pone ${n} para no salir?`, inv:a=>`¿Quién pone esta excusa para no salir: «${a}»?`,
+   relleno:['Estoy muy cansado','Mañana madrugo','Tengo mucho que hacer','No tengo qué ponerme','Se me ha hecho tarde','Creo que va a llover','No he visto el mensaje','Me duele la barriga','Ya he cenado']},
+  {id:'movil', form:'¿En qué pierdes más tiempo con el móvil?', ej:'Viendo vídeos',
+   dir:n=>`¿En qué pierde más tiempo ${n} con el móvil?`, inv:a=>`¿Quién pierde el tiempo con el móvil en esto: «${a}»?`,
+   relleno:['WhatsApp','Instagram','TikTok','Jugando','Mirando ropa','Leyendo noticias','YouTube','Haciendo fotos','Buscando recetas']},
+  {id:'norma', form:'Si mandaras en el mundo, ¿qué prohibirías?', ej:'Los lunes',
+   dir:n=>`Si ${n} mandara en el mundo, ¿qué prohibiría?`, inv:a=>`¿Quién prohibiría esto si mandara en el mundo: «${a}»?`,
+   relleno:['Los despertadores','Los exámenes','Los anuncios','Madrugar','El ruido de las motos','Las colas','Las corbatas','El brócoli','Los mosquitos']},
+  {id:'restaurante', form:'Si abrieras un restaurante, ¿qué servirías?', ej:'Solo croquetas',
+   dir:n=>`Si ${n} abriera un restaurante, ¿qué serviría?`, inv:a=>`¿Quién abriría un restaurante para servir esto: «${a}»?`,
+   relleno:['Hamburguesas','Paellas','Tapas','Sushi','Solo postres','Comida mexicana','Pizzas','Platos de cuchara','Desayunos todo el día']},
+  {id:'juego', form:'¿A qué juego ganarías a toda la familia?', ej:'Al parchís',
+   dir:n=>`¿A qué juego dice ${n} que ganaría a toda la familia?`, inv:a=>`¿Quién dice que ganaría a todos a este juego: «${a}»?`,
+   relleno:['Al Monopoly','Al UNO','Al dominó','Al ajedrez','Al ping-pong','Al futbolín','A las cartas','Al escondite','Al Trivial']},
+  {id:'primero', form:'¿Qué es lo primero que haces al despertarte?', ej:'Mirar el móvil',
+   dir:n=>`¿Qué es lo primero que hace ${n} al despertarse?`, inv:a=>`¿Quién hace esto nada más despertarse: «${a}»?`,
+   relleno:['Apagar el despertador y seguir durmiendo','Ir al baño','Beber agua','Preparar café','Estirarme','Quejarme','Abrir la ventana','Ducharme','Buscar las zapatillas']}
+];
+
+// 150 preguntas más, una por línea:
+// pregunta para el móvil # ejemplo # pregunta directa # pregunta inversa # respuestas de relleno
+const BANCO = `
+¿Cuál es tu fruta favorita?#Sandía#¿Cuál es la fruta favorita de {n}?#¿Quién dice que su fruta favorita es «{a}»?#Fresas|Mango|Plátano|Cerezas|Melocotón|Uvas
+¿Cuál es tu sabor de helado favorito?#Turrón#¿Cuál es el sabor de helado favorito de {n}?#¿Quién siempre pide el helado de «{a}»?#Chocolate|Vainilla|Pistacho|Limón|Stracciatella|Dulce de leche
+¿Qué pides siempre para beber en un bar?#Un zumo de piña#¿Qué pide siempre {n} para beber en un bar?#¿Quién pide siempre esto en un bar: «{a}»?#Agua con gas|Refresco de cola|Mosto|Café con hielo|Tinto de verano|Zumo de naranja
+¿Cuál es tu tapa favorita?#Ensaladilla#¿Cuál es la tapa favorita de {n}?#¿Quién dice que su tapa favorita es «{a}»?#Patatas bravas|Boquerones fritos|Gambas al ajillo|Jamón|Pescaíto frito|Queso curado
+¿De qué es tu bocadillo ideal?#De lomo con queso#¿De qué es el bocadillo ideal de {n}?#¿Quién elegiría este bocadillo: «{a}»?#De tortilla|De calamares|De jamón y tomate|De chorizo|De atún con mayonesa|De pollo
+¿Qué chuche no puedes dejar de comer?#Regaliz#¿Qué chuche no puede dejar de comer {n}?#¿Quién no puede dejar de comer esta chuche: «{a}»?#Ositos de goma|Nubes|Gominolas ácidas|Chicles|Piruletas|Palomitas de colores
+¿Qué comes a escondidas?#Leche condensada#¿Qué come {n} a escondidas?#¿Quién come esto a escondidas: «{a}»?#Chocolate|Nutella a cucharadas|Patatas fritas|Queso|Galletas|Turrón
+¿Qué plato te sale mejor?#Arroz al horno#¿Qué plato le sale mejor a {n}?#¿Quién presume de que le sale muy bien «{a}»?#Tortilla|Espaguetis carbonara|Lentejas|Bizcocho|Ensalada|Sándwich mixto
+¿Qué salsa le echarías a todo?#Mostaza#¿Qué salsa le echaría a todo {n}?#¿Quién le echaría esta salsa a todo: «{a}»?#Kétchup|Mayonesa|Alioli|Barbacoa|Salsa picante|Salsa de soja
+¿Qué pones en tu cena de emergencia?#Un sándwich#¿Qué cena {n} cuando no hay ganas de cocinar?#¿Quién cena esto cuando no hay ganas de cocinar: «{a}»?#Cereales|Un huevo frito|Fiambre y pan|Pizza congelada|Un yogur|Sopa de sobre
+¿Qué dulce de Navidad te gusta más?#Polvorones#¿Qué dulce de Navidad le gusta más a {n}?#¿Quién prefiere este dulce en Navidad: «{a}»?#Turrón blando|Mazapán|Roscón de Reyes|Mantecados|Peladillas|Turrón de chocolate
+¿Qué comida rara te gusta y a los demás no?#Pizza fría#¿Qué comida rara le gusta a {n}?#¿A quién le gusta esta comida rara: «{a}»?#Patatas con helado|Hígado|Queso con mermelada|Caracoles|Plátano con mayonesa|Pepinillos a bocados
+¿Qué verdura te gusta más?#Zanahoria#¿Qué verdura le gusta más a {n}?#¿Quién dice que su verdura preferida es «{a}»?#Calabacín|Tomate|Espinacas|Judías verdes|Alcachofa|Pimiento asado
+¿Qué comida de la infancia echas de menos?#El puré de la abuela#¿Qué comida de su infancia echa de menos {n}?#¿Quién echa de menos esta comida de su infancia: «{a}»?#El pan con chocolate|El potaje|Las natillas caseras|El arroz con leche|Los petit suisse|Las albóndigas
+¿Cómo te gustan los huevos?#Fritos con puntilla#¿Cómo le gustan los huevos a {n}?#¿A quién le gustan así los huevos: «{a}»?#Revueltos|Cocidos|En tortilla francesa|Pasados por agua|Rellenos|Rotos con jamón
+¿Cuál es tu color favorito?#Verde agua#¿Cuál es el color favorito de {n}?#¿Quién dice que su color favorito es «{a}»?#Azul|Rojo|Morado|Negro|Amarillo|Rosa
+¿Cuál es tu número de la suerte?#El 7#¿Cuál es el número de la suerte de {n}?#¿Quién dice que su número de la suerte es «{a}»?#El 3|El 13|El 21|El 8|El 5|El 10
+¿Cuál es tu día de la semana favorito?#El viernes#¿Cuál es el día de la semana favorito de {n}?#¿Quién dice que su día favorito es «{a}»?#El sábado|El domingo|El jueves|El miércoles|El martes|El lunes
+¿Cuál es tu olor favorito?#Café recién hecho#¿Cuál es el olor favorito de {n}?#¿Quién dice que su olor favorito es «{a}»?#Tierra mojada|Ropa limpia|Pan recién hecho|Gasolina|El mar|Vainilla
+¿Qué olor no aguantas?#Tabaco#¿Qué olor no aguanta {n}?#¿Quién no aguanta este olor: «{a}»?#Coliflor cocida|Pies|Pescado|Lejía|Basura|Pintura
+¿Qué sonido te relaja?#La lluvia#¿Qué sonido relaja a {n}?#¿A quién le relaja este sonido: «{a}»?#Las olas del mar|El fuego de la chimenea|El ronroneo de un gato|Los pájaros|El ventilador|El silencio
+¿Qué sonido te pone de los nervios?#La alarma del móvil#¿Qué sonido pone de los nervios a {n}?#¿A quién le pone de los nervios este sonido: «{a}»?#Uñas en la pizarra|Un grifo que gotea|Los ronquidos|El taladro|Sorber la sopa|Un mosquito
+¿Cuál es tu flor o planta favorita?#Girasol#¿Cuál es la flor o planta favorita de {n}?#¿Quién dice que su flor o planta favorita es «{a}»?#Rosa|Margarita|Jazmín|Lavanda|Cactus|Tulipán
+¿Qué prenda de ropa usarías siempre?#Un chándal#¿Qué prenda usaría siempre {n}?#¿Quién usaría siempre esta prenda: «{a}»?#Vaqueros|Sudadera con capucha|Vestido|Pijama|Camiseta blanca|Chaqueta de cuero
+¿Qué ropa no te pondrías nunca?#Calcetines con sandalias#¿Qué no se pondría nunca {n}?#¿Quién no se pondría esto nunca: «{a}»?#Pantalones de campana|Un traje amarillo|Una boina|Estampado de leopardo|Tacones|Chanclas
+¿Cuál es tu tiempo atmosférico ideal?#Sol con brisa#¿Cuál es el tiempo ideal de {n}?#¿Quién dice que su tiempo ideal es «{a}»?#Lluvia tras la ventana|Nieve|Calor de playa|Fresquito de otoño|Tormenta con truenos|Nublado
+¿Qué asignatura se te daba mejor en el cole?#Plástica#¿Qué asignatura se le daba mejor a {n}?#¿A quién se le daba mejor esta asignatura: «{a}»?#Matemáticas|Lengua|Educación Física|Inglés|Historia|Música
+¿Qué asignatura odiabas en el cole?#Física y Química#¿Qué asignatura odiaba {n}?#¿Quién odiaba esta asignatura: «{a}»?#Matemáticas|Sintaxis|Dibujo técnico|Latín|Geografía|Filosofía
+¿Qué hacías en el recreo?#Jugar a las canicas#¿Qué hacía {n} en el recreo?#¿Quién hacía esto en el recreo: «{a}»?#Jugar al fútbol|Saltar a la comba|Cambiar cromos|Cotillear|Comerme el bocata de otros|Jugar al pilla-pilla
+¿Cuál fue tu juguete preferido?#Un Nenuco#¿Cuál fue el juguete preferido de {n}?#¿Quién tuvo como juguete preferido «{a}»?#Un balón|Los Playmobil|Los LEGO|Una Barbie|El Scalextric|Un peluche
+¿Qué dibujos animados te encantaban?#Heidi#¿Qué dibujos animados le encantaban a {n}?#¿A quién le encantaban estos dibujos: «{a}»?#Bob Esponja|Doraemon|Tom y Jerry|Oliver y Benji|David el Gnomo|Los Picapiedra
+¿Cuál fue tu peor travesura?#Pintar la pared del salón#¿Cuál fue la peor travesura de {n}?#¿Quién hizo esta travesura: «{a}»?#Romper un cristal|Esconder las notas|Cortar el pelo a alguien|Inundar el baño|Llamar a los timbres|Comerme la tarta antes de tiempo
+¿De qué te disfrazarías en Carnaval?#De pirata#¿De qué se disfrazaría {n} en Carnaval?#¿Quién se disfrazaría así en Carnaval: «{a}»?#De vampiro|De payaso|De superhéroe|De flamenca|De vaca|De astronauta
+¿Qué te daba miedo en la infancia?#La oscuridad#¿Qué le daba miedo a {n} en la infancia?#¿A quién le daba miedo esto en la infancia: «{a}»?#El monstruo del armario|El dentista|Las tormentas|Los cabezudos|Quedarme a solas|El hombre del saco
+¿Cuál es tu recuerdo de verano favorito?#Las noches en el pueblo#¿Cuál es el recuerdo de verano favorito de {n}?#¿Quién guarda este recuerdo de verano: «{a}»?#La piscina|El campamento|Los castillos de arena|Las verbenas|El viaje en coche|Dormir al aire libre
+¿Qué apodo te han puesto alguna vez?#El que más se repita#¿Qué apodo ha tenido {n}?#¿A quién le han puesto este apodo: «{a}»?#Pulga|Gafotas|Terremoto|Bicho|Flash|Osito
+¿Qué cuento te gustaba más?#Los tres cerditos#¿Qué cuento le gustaba más a {n}?#¿A quién le gustaba más este cuento: «{a}»?#Caperucita Roja|La Cenicienta|Pinocho|El patito feo|Hansel y Gretel|El gato con botas
+¿Qué coleccionabas o coleccionas?#Imanes de nevera#¿Qué colecciona o coleccionaba {n}?#¿Quién ha coleccionado esto: «{a}»?#Cromos|Sellos|Piedras|Pegatinas|Monedas|Tazas
+¿Cuál es tu deporte favorito para practicar?#Pádel#¿Qué deporte le gusta más practicar a {n}?#¿A quién le gusta más practicar «{a}»?#Fútbol|Natación|Senderismo|Baloncesto|Bici|Yoga
+¿Qué deporte no harías por nada del mundo?#Boxeo#¿Qué deporte no haría {n} por nada del mundo?#¿Quién no haría este deporte por nada del mundo: «{a}»?#Escalada|Paracaidismo|Maratón|Rugby|Submarinismo|Gimnasia rítmica
+¿Qué haces para relajarte?#Darme un baño#¿Qué hace {n} para relajarse?#¿Quién hace esto para relajarse: «{a}»?#Escuchar música|Leer|Pasear|Ver una serie|Echar una siesta|Cocinar
+¿Cuál es tu afición favorita?#La jardinería#¿Cuál es la afición favorita de {n}?#¿Quién dice que su afición favorita es «{a}»?#La lectura|Los videojuegos|La fotografía|Las manualidades|El cine|Viajar
+¿Qué instrumento te gustaría tocar?#El violín#¿Qué instrumento le gustaría tocar a {n}?#¿A quién le gustaría tocar este instrumento: «{a}»?#La batería|El piano|El saxofón|La guitarra eléctrica|El arpa|El cajón flamenco
+¿Quién es tu cantante o grupo favorito?#El que más escuches#¿Quién es el cantante o grupo favorito de {n}?#¿Quién tiene como cantante o grupo favorito a «{a}»?#Queen|Estopa|Alejandro Sanz|Rosalía|Mecano|Coldplay
+¿Qué canción te sabes entera?#La que nunca falla#¿Qué canción se sabe entera {n}?#¿Quién se sabe entera la canción «{a}»?#Cumpleaños feliz|Bailar pegados|Sarandonga|La flaca|Eres tú|Yesterday
+¿Qué canción no soportas?#La que suena en todas partes#¿Qué canción no soporta {n}?#¿Quién no soporta la canción «{a}»?#Baby Shark|Aserejé|La barbacoa|El tractor amarillo|Gangnam Style|Paquito el Chocolatero
+¿Cuál es tu libro o cómic favorito?#El que releerías#¿Cuál es el libro o cómic favorito de {n}?#¿Quién dice que su libro o cómic favorito es «{a}»?#El principito|Mortadelo y Filemón|Don Quijote|Astérix|La sombra del viento|Mafalda
+¿Qué programa de tele no te pierdes?#Un concurso#¿Qué programa de tele no se pierde {n}?#¿Quién no se pierde este programa: «{a}»?#MasterChef|Pasapalabra|El telediario|La ruleta de la suerte|Saber y ganar|El hormiguero
+¿Qué tipo de películas te gustan más?#De suspense#¿Qué tipo de películas le gustan más a {n}?#¿A quién le gustan más estas películas: «{a}»?#De risa|De miedo|Románticas|De acción|De dibujos|De ciencia ficción
+¿Con qué película lloras siempre?#Con una de perritos#¿Con qué película llora siempre {n}?#¿Quién llora siempre con «{a}»?#Coco|Up|La vida es bella|Bambi|E.T.|Siempre a tu lado
+¿Qué pondrías en un cartel gigante?#¡Sonríe!#¿Qué pondría {n} en un cartel gigante?#¿Quién pondría esto en un cartel gigante: «{a}»?#Se busca siesta|Prohibido madrugar|Viva mi familia|Hoy invito yo|Silencio, por favor|No es por ahí
+¿Qué título tendría la película de tu vida?#Llegando tarde#¿Qué título tendría la película de la vida de {n}?#¿Quién titularía así la película de su vida: «{a}»?#Misión: levantarse|Sin batería|Risas y croquetas|Todo bajo control|Perdidos en el súper|Aquí no hay quien duerma
+¿Qué actor o actriz haría de ti en una película?#Alguien que se te parezca#¿Quién haría de {n} en una película?#¿Quién querría que «{a}» hiciera su papel en una película?#Brad Pitt|Javier Bardem|Emma Stone|Santiago Segura|Paz Vega|Mario Casas
+¿A qué concurso de la tele irías?#A uno de cocina#¿A qué concurso de la tele iría {n}?#¿Quién iría a este concurso: «{a}»?#Pasapalabra|Supervivientes|MasterChef|La Voz|Tu cara me suena|El Grand Prix
+¿Qué superhéroe o superheroína te gusta más?#Batman#¿Qué superhéroe o superheroína le gusta más a {n}?#¿Quién tiene como superhéroe preferido a «{a}»?#Superman|Wonder Woman|Hulk|Iron Man|Superlópez|Viuda Negra
+¿Qué villano te cae bien?#El de tu peli preferida#¿Qué villano le cae bien a {n}?#¿A quién le cae bien este villano: «{a}»?#Darth Vader|Maléfica|El Joker|Cruella|Garfio|Loki
+¿A qué país no irías nunca?#Alguno muy frío#¿A qué país no iría nunca {n}?#¿Quién no iría nunca a este país: «{a}»?#Rusia|India|Groenlandia|Australia|Corea del Norte|Mongolia
+¿Playa, montaña o qué otro sitio para vacaciones?#Un pueblo con río#¿Qué sitio prefiere {n} para sus vacaciones?#¿Quién prefiere esto para sus vacaciones: «{a}»?#La playa|La montaña|Una gran ciudad|Un crucero|Un parque de atracciones|Quedarme en casa
+¿Qué ciudad te ha gustado más?#Granada#¿Qué ciudad le ha gustado más a {n}?#¿A quién le ha gustado más que ninguna la ciudad de «{a}»?#París|Roma|Sevilla|Londres|Lisboa|Barcelona
+¿Qué se te olvida siempre en la maleta?#El cepillo de dientes#¿Qué se le olvida siempre a {n} en la maleta?#¿A quién se le olvida siempre esto en la maleta: «{a}»?#El cargador|Los calcetines|El pijama|El bañador|El peine|Las gafas de sol
+¿Qué es lo que más pesa en tu maleta?#Los zapatos#¿Qué es lo que más pesa en la maleta de {n}?#¿A quién le pesa la maleta por esto: «{a}»?#Los libros|Los «por si acaso»|El neceser|La comida|Los aparatos|Los abrigos
+¿En qué medio de transporte prefieres viajar?#En tren#¿En qué prefiere viajar {n}?#¿Quién prefiere viajar así: «{a}»?#En avión|En coche|En barco|En moto|En autocaravana|En bici
+¿Qué haces durante un viaje largo en coche?#Cantar a gritos#¿Qué hace {n} en un viaje largo en coche?#¿Quién hace esto en un viaje largo en coche: «{a}»?#Dormir|Preguntar cuánto falta|Comer|Poner la música|Marearme|Mirar el paisaje
+¿Dónde te gustaría vivir?#En una casa con jardín#¿Dónde le gustaría vivir a {n}?#¿A quién le gustaría vivir en este sitio: «{a}»?#Frente al mar|En el campo|En un ático|En un castillo|En Nueva York|En una cabaña
+¿Qué monumento del mundo te gustaría ver?#El Taj Mahal#¿Qué monumento le gustaría ver a {n}?#¿A quién le gustaría ver este monumento: «{a}»?#Las pirámides de Egipto|Machu Picchu|La Gran Muralla china|La Torre Eiffel|El Coliseo|La Estatua de la Libertad
+¿Qué haces primero al llegar a la playa?#Correr al agua#¿Qué hace primero {n} al llegar a la playa?#¿Quién hace esto primero al llegar a la playa: «{a}»?#Clavar la sombrilla|Ponerme crema|Tumbarme|Abrir la nevera|Hacer una foto|Quejarme de la arena
+¿Qué souvenir compras siempre?#Un imán#¿Qué souvenir compra siempre {n}?#¿Quién compra siempre este souvenir: «{a}»?#Una taza|Una camiseta|Un llavero|Dulces típicos|Una postal|Nada de nada
+¿Qué invento te parece el mejor?#La lavadora#¿Qué invento le parece el mejor a {n}?#¿A quién le parece el mejor invento «{a}»?#Internet|El aire acondicionado|La rueda|El sofá|La fregona|El móvil
+¿Qué inventarías tú?#Una máquina de doblar ropa#¿Qué inventaría {n}?#¿Quién inventaría esto: «{a}»?#Un coche volador|Un robot que cocine|Un botón de pausa|Pastillas de dormir rápido|Un traductor de perros|Una nevera infinita
+Si fueras un objeto de la casa, ¿cuál serías?#El sofá#Si {n} fuera un objeto de la casa, ¿cuál sería?#¿Quién dice que sería este objeto de la casa: «{a}»?#La tele|La nevera|Una lámpara|El despertador|Una manta|La cafetera
+Si fueras una comida, ¿cuál serías?#Un guiso con fundamento#Si {n} fuera una comida, ¿cuál sería?#¿Quién dice que sería esta comida: «{a}»?#Una pizza|Un chile picante|Una tarta|Una croqueta|Una ensalada|Un cocido
+¿Con qué animal te gustaría hablar?#Con mi perro#¿Con qué animal le gustaría hablar a {n}?#¿A quién le gustaría hablar con este animal: «{a}»?#Con un gato|Con un elefante|Con un loro|Con un delfín|Con una vaca|Con una hormiga
+¿Qué mascota exótica tendrías?#Un camaleón#¿Qué mascota exótica tendría {n}?#¿Quién tendría esta mascota exótica: «{a}»?#Un mono|Una llama|Un pingüino|Un tigre|Una iguana|Un erizo
+¿Qué nombre le pondrías a un perro?#Croqueta#¿Qué nombre le pondría {n} a un perro?#¿Quién llamaría así a su perro: «{a}»?#Toby|Coco|Rufo|Lola|Thor|Canela
+¿Qué animal te da más ternura?#Un cervatillo#¿Qué animal le da más ternura a {n}?#¿A quién le da más ternura este animal: «{a}»?#Un gatito|Un panda|Un cachorro|Un conejo|Un pollito|Una nutria
+¿Qué bicho no puedes ni ver?#Un ciempiés#¿Qué bicho no puede ni ver {n}?#¿Quién no puede ni ver este bicho: «{a}»?#Una araña|Una cucaracha|Una avispa|Una polilla|Un saltamontes|Una babosa
+Si pudieras parar el tiempo, ¿qué harías?#Dormir diez horas#¿Qué haría {n} si pudiera parar el tiempo?#¿Quién haría esto si pudiera parar el tiempo: «{a}»?#Estudiar para un examen|Gastar bromas|Colarme en primera fila|Adelantar trabajo|Mirar el mundo quieto|Comerme todo el buffet
+¿Qué le pedirías al genio de la lámpara?#Más deseos#¿Qué le pediría {n} al genio de la lámpara?#¿Quién le pediría esto al genio: «{a}»?#Salud para todos|Mucho dinero|No envejecer|Volar|Un verano eterno|Saber todos los idiomas
+¿Qué harías si fueras presidente por un día?#Más días festivos#¿Qué haría {n} si mandara en el país por un día?#¿Quién haría esto si mandara en el país: «{a}»?#Bajar los precios|Semana de cuatro días|Siesta obligatoria|Helado gratis|Arreglar las carreteras|Dimitir al momento
+¿Qué harías en un apocalipsis zombi?#Esconderme en el súper#¿Qué haría {n} en un apocalipsis zombi?#¿Quién haría esto en un apocalipsis zombi: «{a}»?#Correr sin mirar atrás|Dejarme morder|Liderar el grupo|Subirme a un tejado|Irme en barco|Llamar a mi madre
+¿Qué harías con una máquina del tiempo?#Volver a mi infancia#¿Qué haría {n} con una máquina del tiempo?#¿Quién haría esto con una máquina del tiempo: «{a}»?#Mirar los números de la lotería|Conocer a mis bisabuelos|Ver dinosaurios|Corregir un error|Ver el futuro|Repetir un verano
+¿Qué harías si encontraras un maletín con dinero?#Llevarlo a la policía#¿Qué haría {n} si encontrara un maletín con dinero?#¿Quién haría esto con un maletín lleno de dinero: «{a}»?#Esconderlo|Irme de compras|Buscar a su dueño|Mirar si hay cámaras|Repartirlo|Salir corriendo
+¿Qué trabajo no harías nunca?#Limpiar cristales en rascacielos#¿Qué trabajo no haría nunca {n}?#¿Quién no haría nunca este trabajo: «{a}»?#Cirujano|Torero|Minero|Domador de leones|Enterrador|Político
+¿Qué trabajo curioso te gustaría probar?#Probar colchones#¿Qué trabajo curioso le gustaría probar a {n}?#¿A quién le gustaría probar este trabajo: «{a}»?#Catador de chocolate|Doblador de dibujos|Cuidador de pandas|Diseñador de toboganes|Doble de cine|Crítico de hoteles
+¿Qué tienda abrirías?#Una pastelería#¿Qué tienda abriría {n}?#¿Quién abriría esta tienda: «{a}»?#Una librería|Una floristería|Una juguetería|Una tienda de ropa|Una panadería|Una tienda de discos
+¿Qué récord del mundo podrías batir?#Siesta más larga#¿Qué récord del mundo podría batir {n}?#¿Quién dice que batiría este récord: «{a}»?#Comer más croquetas|Hablar sin parar|Llegar más tarde|Ver más series seguidas|Perder más llaves|Aguantar la risa
+¿Por qué te harías famoso o famosa?#Por mis chistes#¿Por qué se haría famoso o famosa {n}?#¿Quién alcanzaría la fama por esto: «{a}»?#Por cantar|Por cocinar|Por un vídeo de caídas|Por inventar algo|Por ganar un Óscar|Por escribir un libro
+¿Qué llevarías siempre en la mochila?#Una botella de agua#¿Qué lleva siempre {n} encima?#¿Quién lleva siempre esto encima: «{a}»?#Pañuelos|Auriculares|Cacao de labios|Chicles|Un paraguas|Un boli
+¿Qué pierdes constantemente?#Las gafas#¿Qué pierde constantemente {n}?#¿Quién pierde constantemente esto: «{a}»?#El móvil|Las llaves|La paciencia|Los calcetines|El mando|Los pendientes
+¿Qué hay siempre en tu mesilla de noche?#Un vaso de agua#¿Qué hay siempre en la mesilla de noche de {n}?#¿Quién tiene siempre esto en la mesilla: «{a}»?#Un libro|El móvil|Crema de manos|Tapones|Una lámpara|Polvo
+¿Qué hay siempre en tu nevera?#Queso#¿Qué no puede faltar en la nevera de {n}?#¿A quién no le puede faltar esto en la nevera: «{a}»?#Leche|Huevos|Cerveza sin alcohol|Yogures|Fruta|Kétchup
+¿Cómo duermes?#Como una estrella de mar#¿Cómo duerme {n}?#¿Quién dice que duerme así: «{a}»?#Boca abajo|En posición fetal|Con cinco cojines|De lado|Destapando a todos|Boca arriba
+¿Con qué sueñas a menudo?#Que vuelo#¿Con qué sueña a menudo {n}?#¿Quién sueña a menudo con esto: «{a}»?#Que me caigo|Que llego tarde|Que se me caen los dientes|Que me persiguen|Con comida|No recuerdo nada
+¿A qué hora te irías a dormir si pudieras elegir?#A las 2 de la mañana#¿A qué hora se iría a dormir {n} si pudiera elegir?#¿Quién se iría a dormir a esta hora: «{a}»?#A las 9 de la noche|A las 10 y media|A medianoche|A la 1|Al amanecer|Después de comer
+¿Cuántas alarmas pones para levantarte?#Cinco seguidas#¿Cuántas alarmas pone {n} para levantarse?#¿Quién pone esto para levantarse: «{a}»?#Una y basta|Dos por si acaso|Diez|Ninguna|Tres|La de otra persona
+¿Qué haces mientras te duchas?#Dar un concierto#¿Qué hace {n} mientras se ducha?#¿Quién hace esto mientras se ducha: «{a}»?#Pensar en la vida|Imaginar discusiones|Gastar el agua caliente|Escuchar música|Correr, que llego tarde|Quedarme embobado
+¿Qué es lo último que haces antes de dormir?#Mirar el móvil#¿Qué es lo último que hace {n} antes de dormir?#¿Quién hace esto justo antes de dormir: «{a}»?#Leer|Comprobar la puerta|Poner la alarma|Beber agua|Rezar|Repasar el día
+¿Cuánto tardas en arreglarte?#Cinco minutos#¿Cuánto tarda {n} en arreglarse?#¿Quién dice que tarda esto en arreglarse: «{a}»?#Una hora|Diez minutos|Media hora|Dos horas|Lo que dure una canción|Cuarenta minutos
+¿Qué dices cuando te enfadas?#¡Me voy!#¿Qué dice {n} cuando se enfada?#¿Quién dice esto cuando se enfada: «{a}»?#No me pasa nada|¡Ya está bien!|Muy bonito|Haz lo que quieras|Cuento hasta tres|Nada, me callo
+¿Qué frase repites sin parar?#Ya voy#¿Qué frase repite {n} sin parar?#¿Quién repite sin parar esta frase: «{a}»?#Te lo dije|¿Qué hay de comer?|Cinco minutitos|No encuentro nada|Es que…|A mí me da igual
+¿Qué palabra te hace gracia?#Cachivache#¿Qué palabra le hace gracia a {n}?#¿A quién le hace gracia esta palabra: «{a}»?#Pantufla|Zarrapastroso|Berenjena|Murciélago|Chiripitifláutico|Pamplina
+¿Qué refrán usas más?#A quien madruga, Dios le ayuda#¿Qué refrán usa más {n}?#¿Quién usa mucho este refrán: «{a}»?#Más vale tarde que nunca|Al mal tiempo, buena cara|Quien ríe el último ríe mejor|Poco a poco se va lejos|No hay mal que por bien no venga|Cría cuervos
+¿Qué consejo das siempre?#Consúltalo con la almohada#¿Qué consejo da siempre {n}?#¿Quién da siempre este consejo: «{a}»?#Abrígate|Lleva dinero suelto|No te fíes|Bebe agua|Disfruta el momento|Duerme más
+¿Qué virtud tienes?#La paciencia#¿Qué virtud dice tener {n}?#¿Quién dice que su gran virtud es «{a}»?#La alegría|La generosidad|La sinceridad|El orden|La puntualidad|El sentido del humor
+¿Qué defecto reconoces?#Que soy muy cabezota#¿Qué defecto reconoce {n}?#¿Quién reconoce este defecto: «{a}»?#La impaciencia|El desorden|La impuntualidad|Hablo demasiado|Todo lo dejo para mañana|Me quejo mucho
+¿Qué te da vergüenza?#Hablar en público#¿Qué le da vergüenza a {n}?#¿A quién le da vergüenza esto: «{a}»?#Bailar|Que me canten cumpleaños feliz|Cantar delante de gente|Preguntar una dirección|Salir en fotos|Devolver ropa
+¿Qué te emociona hasta llorar?#Las bodas#¿Qué emociona hasta llorar a {n}?#¿A quién le emociona hasta llorar esto: «{a}»?#Las despedidas|Los anuncios de Navidad|Los reencuentros|Ver fotos antiguas|Los finales felices|Cortar cebolla
+¿Qué te pone de buen humor?#Comer bien#¿Qué pone de buen humor a {n}?#¿A quién le pone de buen humor esto: «{a}»?#El sol|Un abrazo|Una buena canción|Cobrar|Dormir mucho|Reunir a la familia
+¿Qué te da mucha pereza?#Ir al gimnasio#¿Qué le da mucha pereza a {n}?#¿A quién le da mucha pereza esto: «{a}»?#Hacer la compra|Contestar mensajes|Hacer la maleta|Llamar por teléfono|Levantarme|Hacer papeleo
+¿Qué te aburre muchísimo?#Las reuniones largas#¿Qué aburre muchísimo a {n}?#¿A quién le aburre muchísimo esto: «{a}»?#El golf|Ir de tiendas|Los museos|El ajedrez|Las sobremesas|Las películas lentas
+¿De qué podrías hablar durante horas?#De recetas#¿De qué podría hablar {n} durante horas?#¿Quién podría hablar durante horas de esto: «{a}»?#De fútbol|De series|De viajes|De mi trabajo|De coches|De la familia
+¿Qué has aprendido este año?#A tener más calma#¿Qué dice {n} que ha aprendido este año?#¿Quién dice que este año ha aprendido esto: «{a}»?#A decir que no|A cocinar algo nuevo|A ahorrar|A madrugar|Nada de nada|A usar una aplicación
+¿Qué propósito de año nuevo nunca cumples?#Ir al gimnasio#¿Qué propósito de año nuevo nunca cumple {n}?#¿Quién nunca cumple este propósito: «{a}»?#Comer mejor|Aprender inglés|Leer más|Dejar el móvil|Ahorrar|Levantarme antes
+¿Qué te gustaría conseguir el año que viene?#Un viaje largo#¿Qué le gustaría conseguir a {n} el año que viene?#¿A quién le gustaría conseguir esto el año que viene: «{a}»?#Un trabajo mejor|Ponerme en forma|Aprobarlo todo|Cambiar de casa|Más tiempo libre|Aprender a conducir
+¿Cuál fue el mejor regalo que te han hecho?#Una bici#¿Cuál fue el mejor regalo que ha recibido {n}?#¿Quién dice que su mejor regalo fue «{a}»?#Un viaje|Una mascota|Un reloj|Una carta|Una consola|Una fiesta sorpresa
+¿Cuál fue el peor regalo que te han hecho?#Una corbata#¿Cuál fue el peor regalo que ha recibido {n}?#¿Quién dice que su peor regalo fue «{a}»?#Unos calcetines|Una figura horrorosa|Colonia fuerte|Un jersey enorme|Un libro repetido|Una báscula
+¿Qué les pedirías a los Reyes Magos?#Una tablet#¿Qué les pediría {n} a los Reyes Magos?#¿Quién les pediría esto a los Reyes Magos: «{a}»?#Un coche|Unas vacaciones|Paz y tranquilidad|Unos auriculares|Ropa|Un sofá nuevo
+¿Qué te gusta más de la Navidad?#Las luces#¿Qué es lo que más le gusta de la Navidad a {n}?#¿A quién le gusta más esto de la Navidad: «{a}»?#La comida|Los regalos|Estar todos juntos|Los villancicos|Las vacaciones|Poner el árbol
+¿Qué te gusta menos de la Navidad?#Los atascos#¿Qué es lo que menos le gusta de la Navidad a {n}?#¿A quién le gusta menos esto de la Navidad: «{a}»?#Los villancicos en bucle|Las compras|Fregar después|Los kilos de más|El frío|Los petardos
+¿Qué haces en las fiestas familiares?#Fregar los platos#¿Qué hace siempre {n} en las fiestas familiares?#¿Quién hace siempre esto en las fiestas familiares: «{a}»?#Contar batallitas|Dormirme en el sofá|Hacer fotos|Comer por tres|Poner música|Jugar con los peques
+¿Qué te gusta más de nuestra familia?#Las sobremesas#¿Qué es lo que más le gusta de la familia a {n}?#¿A quién le gusta más esto de la familia: «{a}»?#Las risas|La comida|Que nos ayudamos|Las discusiones tontas|Los viajes juntos|Las bromas
+¿Qué comida familiar te gusta más?#La paella del domingo#¿Qué comida familiar le gusta más a {n}?#¿Quién prefiere esta comida familiar: «{a}»?#La barbacoa|La cena de Nochebuena|El cocido|El desayuno de Reyes|El picnic|La cena de los viernes
+¿Qué harías con toda la familia un día perfecto?#Una excursión#¿Qué haría {n} con toda la familia en un día perfecto?#¿Quién haría esto con toda la familia: «{a}»?#Ir a la playa|Una barbacoa|Jugar a juegos de mesa|Ir a un parque de atracciones|Ver películas|Alquilar un barco
+¿Qué momento familiar te hizo reír más?#Una caída tonta#¿Qué momento familiar hizo reír más a {n}?#¿A quién le hizo reír más este momento: «{a}»?#Una comida quemada|Un disfraz ridículo|Un perrito robando comida|Una foto movida|Un karaoke|Perdernos con el coche
+¿Qué se dice de ti en la familia?#Que hablo mucho#¿Qué se dice de {n} en la familia?#¿De quién se dice esto en la familia: «{a}»?#Que llego tarde|Que como mucho|Que mando demasiado|Que soy un trasto|Que duermo demasiado|Que siempre ayudo
+¿A quién llamas primero cuando tienes un problema?#A mi hermana#¿A quién llama primero {n} con un problema?#¿Quién llama primero a esta persona si hay un problema: «{a}»?#A mi madre|A mi padre|A un amigo|A nadie|A mi pareja|Al seguro
+¿Cuál es tu red social o aplicación favorita?#Pinterest#¿Cuál es la aplicación favorita de {n}?#¿Quién dice que su aplicación favorita es «{a}»?#Instagram|WhatsApp|TikTok|YouTube|Spotify|El tiempo
+¿Qué mensaje mandas más por WhatsApp?#Jajaja#¿Qué mensaje manda más {n} por WhatsApp?#¿Quién manda sin parar este mensaje: «{a}»?#Ok|Ya estoy llegando|¿Dónde estáis?|Luego te llamo|Audios de tres minutos|Buenos días
+¿Qué tipo de fotos haces más?#De comida#¿De qué hace más fotos {n}?#¿Quién hace más fotos de este tipo: «{a}»?#Selfis|De paisajes|De mascotas|De la familia|Capturas de pantalla|De puestas de sol
+¿Qué videojuego o juego de móvil te gusta más?#El Tetris#¿Qué videojuego le gusta más a {n}?#¿A quién le gusta más este videojuego: «{a}»?#Mario Kart|Candy Crush|Los Sims|Minecraft|Pokémon|FIFA
+¿Qué juego de mesa te gusta más?#La oca#¿Qué juego de mesa le gusta más a {n}?#¿Quién prefiere este juego de mesa: «{a}»?#Parchís|Monopoly|Trivial|Cluedo|Scrabble|Dominó
+¿Qué haces cuando pierdes en un juego?#Pedir la revancha#¿Qué hace {n} cuando pierde en un juego?#¿Quién hace esto cuando pierde en un juego: «{a}»?#Decir que hacíais trampas|Enfadarme|Reírme|Culpar a la suerte|Dejar de jugar|Aplaudir al ganador
+¿Qué trampa haces en los juegos?#Mirar las cartas#¿Qué trampa hace {n} en los juegos?#¿Quién confiesa esta trampa: «{a}»?#Contar mal las casillas|Inventarme reglas|Esconder cartas|Distraer a los demás|Tirar otra vez el dado|Yo nunca hago trampas
+¿Qué objeto antiguo guardas con cariño?#Una carta#¿Qué objeto antiguo guarda {n} con cariño?#¿Quién guarda esto con cariño: «{a}»?#Un peluche|Una foto|Una entrada de concierto|Un reloj del abuelo|Un diario|Una pulsera
+¿Qué deberías tirar y no tiras?#Ropa que no me pongo#¿Qué debería tirar {n} y no tira?#¿Quién debería tirar esto y no lo tira: «{a}»?#Cables viejos|Apuntes|Cajas vacías|Botes de crema|Zapatos rotos|Revistas
+¿Cuál fue tu mayor compra absurda?#Una máquina de gofres#¿Cuál fue la compra más absurda de {n}?#¿Quién hizo esta compra absurda: «{a}»?#Una bici estática|Un disfraz|Unos patines|Un cortador de aguacate|Una planta carnívora|Unas gafas ridículas
+¿En qué gastas lo mínimo?#En la calefacción#¿En qué gasta lo mínimo {n}?#¿Quién intenta gastar lo mínimo en esto: «{a}»?#En ropa|En taxis|En el móvil|En peluquería|En regalos|En restaurantes
+¿Qué es un lujo para ti?#Desayunar sin prisa#¿Qué es un lujo para {n}?#¿Para quién es un lujo esto: «{a}»?#Dormir la siesta|Un masaje|Comer marisco|Tener silencio|Un hotel con piscina|Que cocine otro
+¿Qué superstición tienes?#No abrir paraguas en casa#¿Qué superstición tiene {n}?#¿Quién tiene esta superstición: «{a}»?#Tocar madera|No pasar bajo escaleras|Evitar el número 13|Levantarme con el pie derecho|Tirar sal al hombro|Llevar un amuleto
+¿En qué misterio crees?#En los extraterrestres#¿En qué misterio cree {n}?#¿Quién cree en este misterio: «{a}»?#En los fantasmas|En el destino|En el horóscopo|En el monstruo del lago Ness|En los sueños premonitorios|En ninguno
+¿Qué tatuaje te harías?#Una golondrina#¿Qué tatuaje se haría {n}?#¿Quién se haría este tatuaje: «{a}»?#Un ancla|Una fecha|Un corazón|Un dragón|Una ola|Una croqueta
+¿Qué peinado o color de pelo probarías?#Pelo azul#¿Qué peinado o color de pelo probaría {n}?#¿Quién probaría este cambio de pelo: «{a}»?#Rastas|Rapado|Rubio platino|Rizos|Flequillo|Una cresta
+¿Qué parte de tu rutina cambiarías?#Madrugar#¿Qué cambiaría {n} de su rutina?#¿Quién cambiaría esto de su rutina: «{a}»?#Los atascos|Cenar tarde|Las prisas|Los lunes|Comer deprisa|Mirar tanto el móvil
+¿Qué olvidas siempre?#Los cumpleaños#¿Qué olvida siempre {n}?#¿Quién olvida siempre esto: «{a}»?#Los nombres|Las contraseñas|Apagar la luz|Las citas|A qué iba a la cocina|Contestar mensajes
+¿Qué te sale mejor que a nadie en casa?#Hacer la cama#¿Qué le sale a {n} mejor que a nadie en casa?#¿Quién presume de hacer mejor que nadie esto: «{a}»?#Aparcar|Envolver regalos|Hacer café|Arreglar cosas|Dormir|Escoger melones
+¿Qué baile se te da mejor?#Las sevillanas#¿Qué baile se le da mejor a {n}?#¿A quién se le da mejor este baile: «{a}»?#La Macarena|La salsa|El pasodoble|El reguetón|La conga|El robot
+¿Qué haces cuando suena tu canción favorita?#Subir el volumen#¿Qué hace {n} cuando suena su canción favorita?#¿Quién hace esto cuando suena su canción favorita: «{a}»?#Bailar sin parar|Cantar desafinando|Grabar un vídeo|Cerrar los ojos|Tocar una guitarra invisible|Ponerla en bucle
+¿Qué harías si se va la luz?#Contar historias de miedo#¿Qué hace {n} si se va la luz?#¿Quién hace esto si se va la luz: «{a}»?#Buscar velas|Irme a dormir|Gritar|Usar la linterna del móvil|Asomarme a la ventana|Comerme el helado
+¿Qué dirías si ganaras un premio?#Se lo dedico a mi familia#¿Qué diría {n} al ganar un premio?#¿Quién diría esto al ganar un premio: «{a}»?#Ya era hora|No me lo esperaba|¿Hay dinero?|Gracias, mamá|Lo sabía|Me quedo sin palabras
+¿Cuál es tu estación del año favorita?#El otoño#¿Cuál es la estación del año favorita de {n}?#¿Quién dice que su estación favorita es «{a}»?#La primavera|El verano|El invierno|El veranillo de San Miguel|La época de playa|La temporada de setas
+`;
+BANCO.trim().split('\n').forEach((l,k)=>{
+  const [form,ej,dir,inv,rel] = l.split('#');
+  TEMAS.push({id:'n'+(k+1), nueva:true, form, ej, dir:n=>dir.split('{n}').join(n), inv:a=>inv.split('{a}').join(a), relleno:rel.split('|')});
+});
+const TEMA = Object.fromEntries(TEMAS.map(t=>[t.id,t]));
+
+/* ============================================================
+   2. UTILIDADES
+   ============================================================ */
+const app = document.getElementById('app');
+const banda = document.getElementById('banda');
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const azar = n => Math.floor(Math.random()*n);
+const mezclar = a => { a=[...a]; for(let i=a.length-1;i>0;i--){ const j=azar(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const puntos = n => n.toLocaleString('es-ES', {useGrouping:'always'});
+const limpiar = (s, max) => {               // quita espacios y punto final, y pone mayúscula inicial
+  s = String(s==null?'':s).replace(/\s+/g,' ').trim().slice(0,max).replace(/([^.])\.$/,'$1').trim();
+  return s.charAt(0).toLocaleUpperCase('es') + s.slice(1);
+};
+const norma = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N} ]/gu,'')
+  .replace(/^(el|la|los|las|un|una|unos|unas|a) /,'').replace(/\s+/g,' ').trim();
+const parecidas = (a,b) => {                // "Pizza" y "La pizza de jamón" cuentan como la misma
+  const x=norma(a), y=norma(b);
+  if (!x || !y) return a.trim()===b.trim();
+  if (x===y) return true;
+  const [c,l] = x.length<y.length ? [x,y] : [y,x];
+  return c.length>=4 && (' '+l+' ').includes(' '+c+' ');
+};
+// El almacenamiento puede estar bloqueado (modo privado): nunca debe romper el juego
+const guarda = (st,k,v) => { try{ window[st].setItem(k, JSON.stringify(v)); }catch(e){} };
+const lee = (st,k) => { try{ return JSON.parse(window[st].getItem(k)); }catch(e){ return null; } };
+const borra = (st,k) => { try{ window[st].removeItem(k); }catch(e){} };
+
+let bandaT;
+function avisar(txt, ms){
+  clearTimeout(bandaT);
+  banda.textContent = txt || ''; banda.hidden = !txt;
+  if (txt && ms) bandaT = setTimeout(()=>{ banda.hidden = true; }, ms);
+}
+
+// Mantiene la pantalla encendida mientras se juega (si el navegador lo permite)
+let quiereDespierta = false;
+async function despierta(){
+  quiereDespierta = true;
+  try{ if (document.visibilityState==='visible') await navigator.wakeLock.request('screen'); }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if (quiereDespierta && document.visibilityState==='visible') despierta(); });
+
+/* ============================================================
+   3. AVATARES SVG  (ánimo: feliz | triste | dormido | atento)
+   ============================================================ */
+const TINTA='#2b1230', TR=`stroke="${TINTA}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"`, LIN=`fill="none" ${TR}`;
+const circ=(x,y,r,f,e=TR)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
+const elip=(x,y,a,b,f,e=TR)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${e}/>`;
+const traz=(d,f,e=TR)=>`<path d="${d}" fill="${f}" ${e}/>`;
+const giro=(n,r,cx,cy,des=0)=>Array.from({length:n},(_,k)=>{ const a=(k/n)*2*Math.PI+des, q=typeof r==='function'?r(k):r; return [(cx+q*Math.cos(a)).toFixed(1),(cy+q*Math.sin(a)).toFixed(1)]; });
+const tubo=(d,c)=>`<path d="${d}" fill="none" stroke="${TINTA}" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>`;
+// Cada avatar: nombre, dibujo, altura de la cara (y), tamaño de la cara (s) y, si hace falta, algo encima
+const AVATARES = {
+  pelusa:{n:'Pelusa', y:54, d:`<path d="M50 18 V4 M42 19 Q38 10 31 9 M58 19 Q62 10 69 9" ${LIN}/>`+circ(50,56,39,'#9b6bff')},
+  gafitas:{n:'Gafitas', y:52, d:`<rect x="11" y="13" width="78" height="80" rx="18" fill="#19b8a6" ${TR}/>`,
+    e:`<g ${LIN}><circle cx="34" cy="46" r="13.5"/><circle cx="66" cy="46" r="13.5"/><path d="M47.5 46 h5 M20.5 44 L12 41 M79.5 44 L88 41"/></g>`},
+  flor:{n:'Flor', y:52, d:giro(8,30,50,52).map(([x,y])=>circ(x,y,15,'#ff7ab8')).join('')+circ(50,52,33,'#ffd9ea')},
+  osito:{n:'Osito', y:54, d:circ(22,21,12,'#43b4ff')+circ(78,21,12,'#43b4ff')+traz('M50 10 L89 32 V74 L50 95 L11 74 V32 Z','#43b4ff')},
+  gota:{n:'Gota', y:60, d:traz('M50 4 C60 26 89 38 89 62 C89 83 71 95 50 95 C29 95 11 83 11 62 C11 38 40 26 50 4 Z','#ff6f47')+'<path d="M24 50 Q28 40 37 33" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75"/>'},
+  gorrito:{n:'Gorrito', y:68, d:traz('M50 17 L95 92 H5 Z','#a2d62f')+traz('M36 38 L50 12 L64 38 Q50 45 36 38Z','#ff5fa2')+circ(50,9,6.5,'#fff')},
+  gato:{n:'Gato', y:55, d:traz('M13 50 L15 9 L44 27Z','#f59a3c')+traz('M87 50 L85 9 L56 27Z','#f59a3c')+elip(50,58,41,36,'#f59a3c')+`<path d="M50 23 V32 M41 25 V31 M59 25 V31" ${LIN}/>`, e:`<path d="M2 58 L15 61 M3 72 L16 69 M98 58 L85 61 M97 72 L84 69" ${LIN} style="stroke-width:3"/>`},
+  conejo:{n:'Conejo', y:62, s:.9, d:[34,66].map(x=>elip(x,24,10,21,'#efe4ff')+elip(x,26,4,13,'#ff9ec4','')).join('')+circ(50,63,33,'#efe4ff')},
+  estrella:{n:'Estrella', y:55, s:.66, d:traz('M'+giro(10,k=>k%2?26:47,50,53,-Math.PI/2).map(p=>p.join(' ')).join('L')+'Z','#ffe867')},
+  nube:{n:'Nube', y:57, s:.9, d:[TR+' style="stroke-width:8"',''].map(e=>[[25,62,20],[75,62,20],[38,40,21],[63,42,20],[50,64,23]].map(([x,y,r])=>circ(x,y,r,'#d5ecff',e)).join('')).join('')},
+  sol:{n:'Sol', y:52, s:.82, d:traz('M'+giro(24,k=>k%2?35:48,50,50).map(p=>p.join(' ')).join('L')+'Z','#ff8a1f')+circ(50,50,32,'#ffdf5a')},
+  robot:{n:'Robot', y:55, d:`<path d="M50 22 V9" ${LIN}/>`+circ(50,8,5.5,'#ff5a5f')+`<rect x="4" y="44" width="14" height="24" rx="5" fill="#7488a5" ${TR}/><rect x="82" y="44" width="14" height="24" rx="5" fill="#7488a5" ${TR}/><rect x="14" y="22" width="72" height="70" rx="11" fill="#b4c2d6" ${TR}/>`},
+  seta:{n:'Seta', y:69, s:.74, d:`<rect x="25" y="42" width="50" height="52" rx="18" fill="#fff1d6" ${TR}/>`+traz('M5 53 C5 22 28 7 50 7 C72 7 95 22 95 53 Q50 42 5 53Z','#e8394b')+circ(30,31,7,'#fff','')+circ(54,20,6,'#fff','')+circ(74,36,7,'#fff','')},
+  cactus:{n:'Cactus', y:50, s:.76, d:tubo('M28 66 H13 V46','#3fae5a')+tubo('M72 58 H87 V36','#3fae5a')+`<rect x="25" y="13" width="50" height="82" rx="25" fill="#3fae5a" ${TR}/>`+circ(50,11,7,'#ff7ab8')+`<path d="M36 80 v5 M50 82 v5 M64 80 v5" ${LIN} style="stroke-width:3"/>`},
+  fantasma:{n:'Fantasma', y:48, d:traz('M12 92 V46 C12 22 30 7 50 7 C70 7 88 22 88 46 V92 L75 81 L62.5 92 L50 81 L37.5 92 L25 81Z','#f6f2ff')},
+  pulpo:{n:'Pulpo', y:44, s:.95, d:tubo('M24 58 Q22 78 11 84','#cf6be0')+tubo('M76 58 Q78 78 89 84','#cf6be0')+tubo('M40 66 Q40 80 33 88','#cf6be0')+tubo('M60 66 Q60 80 67 88','#cf6be0')+circ(50,43,36,'#cf6be0')+`<path d="M30 68 Q50 80 70 68" stroke="none" fill="#cf6be0"/>`},
+  rana:{n:'Rana', y:36, b:18, d:circ(33,28,16,'#5cc447')+circ(67,28,16,'#5cc447')+elip(50,59,43,33,'#5cc447')+'<ellipse cx="50" cy="38" rx="28" ry="13" fill="#5cc447"/>'},
+  corazon:{n:'Corazón', y:45, d:traz('M50 93 C20 71 5 53 5 34 C5 18 17 8 30 8 C40 8 47 14 50 22 C53 14 60 8 70 8 C83 8 95 18 95 34 C95 53 80 71 50 93Z','#ff5470')},
+  marciano:{n:'Marciano', y:52, d:`<path d="M35 24 L24 9 M65 24 L76 9" ${LIN}/>`+circ(23,8,5.5,'#ffe867')+circ(77,8,5.5,'#ffe867')+traz('M50 16 C76 16 91 32 89 52 C87 74 66 94 50 94 C34 94 13 74 11 52 C9 32 24 16 50 16Z','#7be0c3')+circ(43,28,3,'#2fa383','')+circ(54,24,2.4,'#2fa383','')+circ(61,31,3,'#2fa383','')},
+  huevo:{n:'Huevo frito', y:52, s:.72, d:traz('M50 7 C72 3 93 17 90 39 C101 58 89 83 68 84 C54 99 30 95 22 82 C3 76 1 54 11 42 C7 21 28 7 50 7Z','#fffdf6')+circ(50,51,27,'#ffc21f')}
+};
+const IDS_AV = Object.keys(AVATARES);
+const AV_CASA = {marty:'pelusa', isidro:'gafitas', marta:'flor', juan:'osito', rocio:'gota', david:'gorrito'};  // el que sale si no eligen
+let AV = {};                                // persona -> avatar elegido en esta sala
+const avatar = (id, animo) => dibujo(AV[id]||AV_CASA[id], animo);
+// Reparte los avatares de toda la familia sin repetir ninguno
+function repartoAvatares(jug){
+  const m={}, cogidos=new Set();
+  for (const id of IDS) if (jug[id] && AVATARES[jug[id].av]){ m[id]=jug[id].av; cogidos.add(m[id]); }
+  for (const id of IDS) if (!m[id]){
+    m[id] = !cogidos.has(AV_CASA[id]) ? AV_CASA[id] : IDS_AV.find(a=>!cogidos.has(a) && !Object.values(AV_CASA).includes(a));
+    cogidos.add(m[id]);
+  }
+  return m;
+}
+function dibujo(clave, animo='feliz'){
+  const T=TINTA, tr=TR, lin=LIN, A=AVATARES[clave], y=A.y, oy=y-6, k=A.b||0;
+  let ojos, boca, otros='', zeta='';
+  const abiertos=(dx,dy)=>[34,66].map(x=>`<circle cx="${x}" cy="${oy}" r="8.5" fill="#fff" stroke="${T}" stroke-width="2.5"/><circle cx="${x+dx}" cy="${oy+dy}" r="4.6" fill="${T}"/><circle cx="${x+dx+1.6}" cy="${oy+dy-1.8}" r="1.5" fill="#fff"/>`).join('');
+  if (animo==='dormido'){
+    ojos=[34,66].map(x=>`<path d="M${x-7} ${oy} Q${x} ${oy+7} ${x+7} ${oy}" ${lin}/>`).join('');
+    boca=`<ellipse cx="50" cy="${y+14}" rx="4" ry="5" fill="${T}"/>`;
+    zeta=`<path d="M86 4 h9 l-9 11 h9" ${lin} style="stroke-width:3.5"/>`;
+  } else if (animo==='triste'){
+    ojos=abiertos(0,2)+`<path d="M24 ${oy-11} L38 ${oy-16} M76 ${oy-11} L62 ${oy-16}" ${lin} style="stroke-width:3.5"/>`;
+    boca=`<path d="M40 ${y+19} Q50 ${y+9} 60 ${y+19}" ${lin}/>`;
+    otros=`<path d="M28 ${oy+10} q-6 9 0 11 q6 -2 0 -11Z" fill="#dff3ff" stroke="${T}" stroke-width="2"/>`;
+  } else if (animo==='atento'){
+    ojos=abiertos(2.4,-2.6);
+    boca=`<path d="M43 ${y+15} Q50 ${y+12} 57 ${y+15}" ${lin}/>`;
+  } else {
+    ojos=abiertos(0,0);
+    boca=`<path d="M36 ${y+9} H64 Q62 ${y+25} 50 ${y+25} Q38 ${y+25} 36 ${y+9}Z" fill="${T}" ${tr} style="stroke-width:3"/><path d="M43 ${y+21} Q50 ${y+15} 57 ${y+21} Q50 ${y+25} 43 ${y+21}Z" fill="#ff7a8a"/>`;
+  }
+  const mof=[24,76].map(x=>`<circle cx="${x}" cy="${y+9+k*.7}" r="4.5" fill="#e8335d" opacity=".35"/>`).join('');
+  const cara=`${mof}${ojos}${A.e||''}<g transform="translate(0 ${k})">${boca}</g>${otros}`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${A.d}<g transform="translate(50 ${y+4}) scale(${A.s||1}) translate(-50 ${-y-4})">${cara}</g>${zeta}</svg>`;
+}
+
+/* ============================================================
+   4. PANTALLA DE INICIO
+   ============================================================ */
+function pantallaInicio(error){
+  const g = lee('localStorage', CLAVE_SALA);
+  const reciente = g && g.code && Date.now()-g.hora < 6*3600e3;
+  app.className='';
+  app.innerHTML = `<section class="centro inicio">
+    <h1>¡A que no me conoces!</h1>
+    <div class="fila-avatares">${IDS.map(i=>`<div>${avatar(i)}</div>`).join('')}</div>
+    <p class="txtc" style="font-size:1.15rem;font-weight:500">El concurso para descubrir quién conoce mejor a la familia.</p>
+    ${error?`<p class="error" role="alert">${esc(error)}</p>`:''}
+    <button class="btn" data-a="crear">Crear sala<small>Pantalla TV / Tablet</small></button>
+    <button class="btn claro" data-a="unirme">Unirme a la sala<small>Móvil</small></button>
+    ${reciente?`<button class="enlace" data-a="recuperar">Recuperar la sala ${esc(g.code)}</button>`:''}
+  </section>`;
+}
+function pantallaCargando(txt){
+  app.innerHTML = `<section class="centro txtc"><div class="cara">${avatar(IDS[azar(6)],'atento')}</div><h2 style="font-size:2rem">${esc(txt)}</h2>
+    <button class="enlace" data-a="inicio">Cancelar</button></section>`;
+}
+const hayPeer = () => {
+  if (window.Peer) return true;
+  pantallaInicio('No se ha podido cargar la conexión. Comprueba que tienes internet y recarga la página.');
+  return false;
+};
+
+/* ============================================================
+   5. HOST: CONEXIÓN Y ESTADO
+   El host manda. Tras cada cambio envía a cada móvil "su vista";
+   así, un móvil que se reconecta recupera su pantalla al momento.
+   ============================================================ */
+let H = null;                 // estado de la partida (JSON puro, se puede guardar)
+let hPeer = null;
+const enlaces = new Map();    // ficha del móvil -> {conn, visto}
+let relojHost = null, latido = null;
+
+// Saca 10 temas que no hayan salido nunca en este dispositivo: primero los 150 nuevos y luego el resto.
+// Al agotar el banco (19 partidas) vuelven los que hace más tiempo que salieron.
+function sortearTemas(){
+  const vistos = (lee('localStorage','aqnmc-vistos')||[]).filter(id=>TEMA[id]), sin = TEMAS.filter(t=>!vistos.includes(t.id));
+  const cola = [...mezclar(sin.filter(t=>t.nueva)), ...mezclar(sin.filter(t=>!t.nueva))].map(t=>t.id);
+  const elegidos = [...cola, ...vistos].slice(0,POR_PARTIDA);
+  guarda('localStorage','aqnmc-vistos',[...vistos.filter(id=>!elegidos.includes(id)),...elegidos]);
+  return elegidos;
+}
+const nuevaPartida = () => ({partida:Math.random().toString(36).slice(2,10), temas:sortearTemas()});
+
+function nuevoCodigo(){ let c=''; for(let i=0;i<4;i++) c+=LETRAS[azar(LETRAS.length)]; return c; }
+
+function crearSala(guardada){
+  if (!hayPeer()) return;
+  pantallaCargando(guardada?'Recuperando la sala…':'Creando la sala…');
+  H = guardada || {code:nuevoCodigo(), fase:'sala', n:2, jug:{}, pts:{}, qs:[], i:0, fin:0, ...nuevaPartida()};
+  if (!H.temas) Object.assign(H, nuevaPartida());
+  if (guardada && H.fase==='pregunta') H.fin = Date.now()+TIEMPO+6000; // margen para que vuelvan los móviles
+  if (guardada && H.fase==='resultado') H.sigue = Date.now()+ESPERA+4000;
+  despierta();
+  abrirHost(0, !!guardada);
+}
+function abrirHost(intento, mismo){
+  let abierto = false;
+  const p = hPeer = new Peer(PREFIJO+H.code, {debug:0});
+  const limite = setTimeout(()=>{ if(!abierto && p===hPeer) falla('El servidor de conexión tarda demasiado. Inténtalo otra vez.'); }, 20000);
+  const falla = t => { clearTimeout(limite); cerrarTodo(); pantallaInicio(t); };
+  p.on('open', ()=>{
+    if (p!==hPeer) return;
+    clearTimeout(limite);
+    if (!abierto){
+      abierto = true;
+      clearInterval(relojHost); clearInterval(latido);
+      relojHost = setInterval(ticHost, 100);
+      latido = setInterval(latidoHost, 3000);
+      pintarHost();
+    }
+    avisar('');
+  });
+  p.on('connection', c=>{ if (p===hPeer) nuevaConexion(c); });
+  p.on('disconnected', ()=>{                       // se cae el servidor de encuentro: los móviles ya unidos siguen jugando
+    if (p!==hPeer || !abierto) return;
+    setTimeout(()=>{ if (p===hPeer && !p.destroyed && p.disconnected) p.reconnect(); }, 2000);
+  });
+  p.on('error', e=>{
+    if (p!==hPeer) return;
+    if (e.type==='unavailable-id' && !abierto){
+      clearTimeout(limite); p.destroy();
+      if (intento>=15) return falla('No se ha podido abrir la sala. Crea una nueva.');
+      if (!mismo) H.code = nuevoCodigo();
+      setTimeout(()=>{ if (H && p===hPeer) abrirHost(intento+1, mismo); }, mismo?3000:100);
+    } else if (e.type==='browser-incompatible'){
+      falla('Este navegador no permite conectar dispositivos. Prueba con Chrome, Edge, Firefox o Safari actualizados.');
+    } else if (!abierto){
+      falla('No se ha podido crear la sala. Revisa la conexión a internet e inténtalo otra vez.');
+    }
+  });
+}
+function cerrarTodo(){
+  clearInterval(relojHost); clearInterval(latido);
+  if (hPeer){ const p=hPeer; hPeer=null; try{p.destroy();}catch(e){} }
+  enlaces.clear(); H=null; AV={}; musica(null);
+  cerrarJugador();
+  avisar('');
+}
+function guardarSala(){ if (H) guarda('localStorage', CLAVE_SALA, {...H, hora:Date.now()}); }
+
+function nuevaConexion(conn){
+  let ficha = null;
+  conn.on('data', m=>{
+    if (!H || !m || typeof m!=='object') return;
+    if (m.t==='hola'){
+      ficha = String(m.ficha||'').slice(0,40);
+      if (!ficha) return;
+      const vieja = enlaces.get(ficha);
+      enlaces.set(ficha, {conn, visto:Date.now()});
+      if (vieja && vieja.conn!==conn) try{ vieja.conn.close(); }catch(e){}
+      cambio(); return;
+    }
+    const en = ficha && enlaces.get(ficha);
+    if (!en || en.conn!==conn) return;
+    en.visto = Date.now();
+    if (m.t!=='pong') mensajeJugador(ficha, m);
+  });
+  const fuera = ()=>{
+    const en = ficha && enlaces.get(ficha);
+    if (en && en.conn===conn){ enlaces.delete(ficha); if (H) cambio(); }
+  };
+  conn.on('close', fuera);
+  conn.on('error', fuera);
+}
+function latidoHost(){
+  let bajas = false;
+  for (const [f,en] of enlaces){
+    if (Date.now()-en.visto > 12000){ enlaces.delete(f); bajas = true; try{ en.conn.close(); }catch(e){} }
+    else envia(en.conn, {t:'ping'});
+  }
+  if (bajas) cambio();
+}
+function envia(conn, m){ try{ if (conn && conn.open){ conn.send(m); return true; } }catch(e){} return false; }
+
+const enLinea = id => !!(H.jug[id] && enlaces.has(H.jug[id].ficha));
+const idDe = ficha => IDS.find(id=>H.jug[id] && H.jug[id].ficha===ficha);
+const listos = () => IDS.filter(id=>H.jug[id] && H.jug[id].listo);
+
+function mensajeJugador(ficha, m){
+  const yo = idDe(ficha);
+  if (m.t==='elige'){
+    if (yo || !FAMILIA[m.id] || enLinea(m.id)) return cambio();
+    if (H.jug[m.id]) H.jug[m.id].ficha = ficha;     // su móvil se había desconectado: retoma su puesto
+    else H.jug[m.id] = {ficha, listo:false, resp:{}, extra:[]};
+    const j=H.jug[m.id], usados=IDS.filter(x=>x!==m.id && H.jug[x]).map(x=>H.jug[x].av);
+    if (!j.av) j.av = AVATARES[m.av] && !usados.includes(m.av) ? m.av : repartoAvatares(H.jug)[m.id];
+    H.pts[m.id] = H.pts[m.id]||0;
+    return cambio();
+  }
+  if (!yo) return;
+  if (m.t==='avatar' && H.fase==='sala'){
+    if (AVATARES[m.av] && !IDS.some(x=>x!==yo && H.jug[x] && H.jug[x].av===m.av)) H.jug[yo].av=m.av;
+    return cambio();
+  }
+  if (m.t==='suelta' && H.fase==='sala'){ delete H.jug[yo]; delete H.pts[yo]; return cambio(); }
+  if (m.t==='guardar' && H.fase==='sala' && m.partida===H.partida){
+    const resp = {};
+    for (const id of H.temas){ const r = limpiar(m.resp && m.resp[id], 60); if (r) resp[id]=r; }
+    if (Object.keys(resp).length < MINIMO) return cambio();
+    const extra = (Array.isArray(m.extra)?m.extra:[]).slice(0,MAX_EXTRA).map(e=>({
+      p:limpiar(e&&e.p,120), ok:limpiar(e&&e.ok,60),
+      mal:(Array.isArray(e&&e.mal)?e.mal:[]).slice(0,3).map(x=>limpiar(x,60)).filter(Boolean)
+    })).filter(e=>e.p && e.ok && e.mal.length);
+    Object.assign(H.jug[yo], {resp, extra, listo:true});
+    return cambio();
+  }
+  if (m.t==='voto' && H.fase==='pregunta' && m.i===H.i){
+    const q = H.qs[H.i];
+    if (q.veta===yo || q.votos[yo] || !Number.isInteger(m.o) || m.o<0 || m.o>=q.ops.length) return cambio();
+    const queda = Math.min(TIEMPO, H.fin-Date.now());
+    if (queda<=0) return;
+    q.votos[yo] = {o:m.o, pts: m.o===q.ok ? 500+Math.round(500*queda/TIEMPO) : 0};
+    cambio();
+  }
+}
+// Punto único por el que pasa todo cambio: comprueba, guarda, pinta y reparte
+function cambio(){
+  AV=repartoAvatares(H.jug);
+  if (H.fase==='pregunta'){
+    const q=H.qs[H.i], pueden=IDS.filter(id=>enLinea(id) && id!==q.veta);
+    if (Object.keys(q.votos).length && pueden.every(id=>q.votos[id])) return resolver();
+  }
+  guardarSala(); pintarHost(); repartir();
+}
+function repartir(){ for (const [f,en] of enlaces) envia(en.conn, vistaPara(f)); }
+
+function clasificacion(){
+  const l = IDS.filter(id=>H.jug[id]).map(id=>({id, pts:H.pts[id]||0})).sort((a,b)=>b.pts-a.pts);
+  l.forEach((x,k)=>{ x.pos = k && l[k-1].pts===x.pts ? l[k-1].pos : k+1; });
+  return l;
+}
+function vistaPara(ficha){
+  const yo = idDe(ficha), v = {t:'vista', fase:H.fase, yo:yo||null, av:AV};
+  if (H.fase==='sala') v.cogidos=IDS.filter(id=>H.jug[id] && id!==yo).map(id=>H.jug[id].av);
+  if (!yo){
+    v.fase='elegir';
+    v.pers = Object.fromEntries(IDS.map(id=>[id, enLinea(id)]));
+    return v;
+  }
+  if (H.fase==='sala'){ v.listo=H.jug[yo].listo; v.partida=H.partida; v.temas=H.temas; return v; }
+  if (H.fase==='final') return Object.assign(v, datosFinal());
+  const q = H.qs[H.i], voto = q.votos[yo];
+  v.i=H.i; v.total=H.qs.length;
+  v.veta = q.veta===yo ? (q.sobre?'ti':'autor') : '';
+  if (H.fase==='pregunta'){
+    v.ops=q.ops; v.queda=Math.min(TIEMPO, Math.max(0,H.fin-Date.now())); v.mio=voto?voto.o:null;
+  } else {
+    const fila = clasificacion().find(x=>x.id===yo);
+    Object.assign(v, {correcta:q.ops[q.ok], mia:voto?q.ops[voto.o]:null, acierto:!!voto&&voto.o===q.ok, gana:voto?voto.pts:0, puntos:fila.pts, pos:fila.pos});
+  }
+  return v;
+}
+const datosFinal = () => ({tabla:clasificacion(),
+  repaso:H.qs.map(q=>({p:q.p, ops:q.ops, ok:q.ok, veta:q.veta, sobre:q.sobre, votos:Object.fromEntries(Object.entries(q.votos).map(([k,x])=>[k,x.o]))}))});
+
+/* ============================================================
+   6. HOST: GENERAR PREGUNTAS Y RITMO DE LA PARTIDA
+   ============================================================ */
+function generarPreguntas(){
+  const con = listos(), n = H.n, qs = [], gastado = new Set();
+  const temas = {};
+  for (const id of con) temas[id] = mezclar(H.temas.filter(t=>H.jug[id].resp[t])).slice(0,n).map(t=>TEMA[t]);
+  let ultimo = null, inversa = Math.random()<.5;
+  for (let r=0;r<n;r++){
+    let ronda = mezclar(con);
+    if (ronda[0]===ultimo) ronda.push(ronda.shift());   // nadie sale dos veces seguidas
+    for (const id of ronda){
+      const t = temas[id][r]; if (!t) continue;
+      // Con solo 2 participantes la inversa se adivina sola, así que se usa siempre la directa
+      const q = (inversa && con.length>2 && preguntaInversa(id,t,con)) || preguntaDirecta(id,t,con,gastado);
+      qs.push(q); inversa = !inversa; ultimo = id;
+    }
+  }
+  // Preguntas sobre la familia escritas por los jugadores, repartidas por la partida
+  for (const id of con) for (const e of H.jug[id].extra){
+    const ops=[e.ok];
+    const mete = x => { if (ops.length<4 && !ops.some(o=>norma(o)===norma(x)&&norma(x) || o===x)) ops.push(x); };
+    e.mal.forEach(mete);
+    if (IDS.some(x=>norma(nom(x))===norma(e.ok))) mezclar(IDS).forEach(x=>mete(nom(x)));  // si se responde con un nombre, completa con familiares
+    if (ops.length<2) continue;
+    qs.splice(1+azar(qs.length), 0, montar(e.p, e.ok, ops, id, false));
+  }
+  return qs;
+}
+function montar(p, buena, ops, veta, sobre){
+  const m = mezclar(ops);
+  return {p, ops:m, ok:m.indexOf(buena), veta, sobre, votos:{}};
+}
+function preguntaDirecta(id, t, con, gastado){
+  const buena = H.jug[id].resp[t.id], ops=[buena];
+  const mete = x => { if (x && ops.length<4 && !ops.some(o=>parecidas(o,x))){ ops.push(x); return true; } };
+  mezclar(con.filter(x=>x!==id)).forEach(x=>mete(H.jug[x].resp[t.id]));
+  const r = mezclar(t.relleno);
+  [...r.filter(x=>!gastado.has(x)), ...r.filter(x=>gastado.has(x))].forEach(x=>{ if (mete(x)) gastado.add(x); });
+  return montar(t.dir(nom(id)), buena, ops, id, true);
+}
+function preguntaInversa(id, t, con){
+  const a = H.jug[id].resp[t.id];
+  // Fuera quien haya contestado lo mismo: también sería respuesta correcta
+  const vale = x => x!==id && !(H.jug[x] && H.jug[x].resp[t.id] && parecidas(H.jug[x].resp[t.id], a));
+  const otros = [...mezclar(con.filter(vale)), ...mezclar(IDS.filter(x=>!con.includes(x) && vale(x)))].slice(0,3);
+  if (otros.length<3) return null;
+  return montar(t.inv(a), nom(id), [nom(id), ...otros.map(nom)], id, true);
+}
+function empezar(){
+  if (listos().length<2) return;
+  H.pts = Object.fromEntries(IDS.filter(id=>H.jug[id]).map(id=>[id,0]));
+  H.qs = generarPreguntas(); H.i = 0;
+  lanzar();
+}
+function lanzar(){ H.fase='pregunta'; H.fin=Date.now()+TIEMPO; pintada=''; cambio(); }
+function resolver(){
+  if (H.fase!=='pregunta') return;
+  const q=H.qs[H.i];
+  for (const id in q.votos) H.pts[id]=(H.pts[id]||0)+q.votos[id].pts;
+  H.fase='resultado'; H.sigue=Date.now()+ESPERA; cambio();
+}
+function siguiente(){
+  if (H.fase!=='resultado') return;
+  if (H.i+1<H.qs.length){ H.i++; lanzar(); }
+  else { H.fase='final'; cambio(); confeti(); }
+}
+function ticHost(){
+  if (!H) return;
+  if (H.fase==='resultado' && H.sigue){
+    const s=H.sigue-Date.now(), c=$('#cuenta');
+    if (s<=0) return siguiente();
+    if (c) c.textContent=textoCuenta();
+    return;
+  }
+  if (H.fase!=='pregunta') return;
+  const q=H.fin-Date.now();
+  ritmo(q<5000);
+  if (q<=0) return resolver();
+  pintarTiempo(q);
+}
+const textoCuenta = () => H.sigue ? `Pasa sola en ${Math.max(1,Math.ceil((H.sigue-Date.now())/1000))} s` : 'En pausa';
+function pintarTiempo(q){
+  const b=$('.tiempo i'), s=$('.seg'); if (!b) return;
+  b.style.transform=`scaleX(${Math.min(1,Math.max(0,q/TIEMPO))})`;
+  b.parentNode.classList.toggle('poco', q<5000);
+  if (s) s.textContent=Math.min(TIEMPO/1000, Math.max(0,Math.ceil(q/1000)));
+}
+
+/* ============================================================
+   MÚSICA (solo suena en la tele)
+   Sintonías propias. Cada una se prepara ENTERA en memoria y luego se repite en bucle:
+   así no se entrecorta aunque el dispositivo vaya justo. El canal izquierdo lleva la base
+   y el derecho la percusión; al cambiar de pantalla solo cambia la mezcla, sin parar la música.
+
+   Patrones de 16 pasos por compás.  x = golpe · 0/7/o = tónica, quinta u octava del acorde
+   En melodía y arpegio, cada cifra es un escalón del acorde (0,1,2 = acorde; 3,4,5 = una octava más arriba)
+   ============================================================ */
+const SINTONIAS = {
+  fiesta:{nombre:'Fiesta', ppm:124, onda:'sawtooth', filtro:2600,
+    acordes:'F G Em Am F G C C Am F C G Am F G G',
+    bajo:'0.o.0.o.0.o.0.oo', acomp:'x..x..x...x..x..', arp:'0123212301232123',
+    bombo:'x...x...x...x...', caja:'....x.......x...', plato:'..x...x...x...xx',
+    A:['3.3.2.3..4..3...','2..3..4...3.2...','3.3.2.3..4..5...','4...3...2...3.4.'],
+    B:['5..4..3.5..4..3.','4..3..2.4..3..2.','5..4..3.4.4.5...','4.4.4.5.........']},
+  rumba:{nombre:'Rumba', ppm:112, onda:'triangle', filtro:3800, palmas:true,
+    acordes:'Am G F E Am G F E Dm Dm Am Am F G E E',
+    bajo:'0.....7.o...7...', acomp:'x..x..x.x..xx.x.', arp:'3.21.21.3.21.212',
+    bombo:'x.....x.x.....x.', caja:'x.xx.xx.x.xx.xx.', plato:'x.x.x.x.x.x.x.x.',
+    A:['3.4.3..2..3.....','4.3.2..3..2.....','3.4.5..4.3.2.3..','2..1..2.3.......'],
+    B:['5...4.5.4.3.....','4.4.3.4.3.2.....','3.4.5...4.3.2...','3..2..3.4...3...']},
+  arcade:{nombre:'Videojuego', ppm:146, onda:'square', filtro:5200,
+    acordes:'C C F G Am Em F G F G Em Am F G C C',
+    bajo:'0.0.o.0.0.0.o.7.', acomp:'....x.......x...', arp:'0120123212012343',
+    bombo:'x..x..x.x..x..x.', caja:'....x.......x..x', plato:'x.x.x.x.x.x.x.x.',
+    A:['3.3...3.2.3.4...','5.4.3...2.3.....','3.3...3.4.5.4...','4.3.2.3.4.......'],
+    B:['5...5.4.3...4...','4...4.3.2...3...','3.4.5.4.3.4.5...','4.4.4...5.......']},
+  funk:{nombre:'Funk', ppm:108, onda:'sawtooth', filtro:1900,
+    acordes:'Em Em A A Em Em A B Em Em A A C D Em Em',
+    bajo:'0..0..o.0.7.o..0', acomp:'..x..x....x..x..', arp:'....2.3.....3.21',
+    bombo:'x..x......x..x..', caja:'....x..x.x..x...', plato:'x.xxx.xxx.xxx.xx',
+    A:['3..3.2.3........','....4.3.2.3.....','3..3.4.3..2.....','..2.3...4...3...'],
+    B:['5.5..4.3..4.....','4.4..3.2..3.....','5.5..4.3..4.5...','........2.3.4.5.']},
+  espias:{nombre:'Espías', ppm:132, onda:'square', filtro:1500,
+    acordes:'Am Am F E Am Am Dm E Dm Dm Am Am F F E E',
+    bajo:'0.0.0.7.0.0.o.7.', acomp:'......x.......x.', arp:'0.1.2.1.0.1.2.3.',
+    bombo:'x.....x...x.....', caja:'....x.......x.x.', plato:'x.xxx.x.x.xxx.x.',
+    A:['3...2.3.....4...','3...2...1.......','3...2.3.....5...','4...3...2.......'],
+    B:['5.4.3...5.4.3...','4.3.2...4.3.2...','3.4.5.......4...','2.2.3.3.4.4.5...']}
+};
+const IDS_SIN = Object.keys(SINTONIAS);
+const NOTAS = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const MEZCLA = {sala:[.8,.45], pregunta:[.85,.9], resultado:[.4,.12], final:[.9,1]};   // [base, percusión]
+const M = {ctx:null, si:lee('localStorage','aqnmc-musica')!==false, elegida:lee('localStorage','aqnmc-sintonia')||'fiesta',
+  suena:null, quiere:null, fuente:null, escena:null, prisa:false, cache:new Map()};
+if (M.elegida!=='variada' && !SINTONIAS[M.elegida]) M.elegida='fiesta';
+
+const hz = m => 440*2**((m-69)/12);
+function tono(c, sal, m, t, dur, vol, onda, corte, hasta){
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=onda; o.frequency.setValueAtTime(hz(m),t);
+  if (hasta) o.frequency.exponentialRampToValueAtTime(hz(hasta),t+dur);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.006);
+  g.gain.setTargetAtTime(vol*.55,t+.006,dur*.3); g.gain.setTargetAtTime(0,t+dur*.8,Math.min(.05,dur*.2));
+  o.connect(g);
+  if (corte){ const f=c.createBiquadFilter(); f.type='lowpass'; f.Q.value=3; f.frequency.setValueAtTime(corte*1.8,t); f.frequency.setTargetAtTime(corte*.6,t,dur*.4); g.connect(f); f.connect(sal); }
+  else g.connect(sal);
+  o.start(t); o.stop(t+dur*.8+Math.min(.3,dur*1.2));
+}
+function percute(c, sal, ruido, t, dur, vol, tipo, corte){
+  const s=c.createBufferSource(), f=c.createBiquadFilter(), g=c.createGain();
+  s.buffer=ruido; f.type=tipo; f.frequency.value=corte; if (tipo==='bandpass') f.Q.value=.9;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0005,t+dur);
+  s.connect(f); f.connect(g); g.connect(sal); s.start(t,Math.random()*.3,dur+.02);
+}
+// Compone la sintonía completa (16 compases) y la devuelve lista para repetir sin corte
+async function componer(id){
+  const S=SINTONIAS[id], paso=15/S.ppm, compas=paso*16, cola=.9, acordes=S.acordes.split(' ');
+  const Off=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  let fr=32000; try{ new Off(2,100,fr); }catch(e){ fr=44100; }
+  const L=Math.round(compas*acordes.length*fr), sal=[new Float32Array(L),new Float32Array(L)];
+  // Compás a compás: muy ligero, y lo que resuena se suma al siguiente (y del último al primero)
+  for (let n=0;n<acordes.length;n++){
+    const ac=acordes[n], c=new Off(2,Math.ceil((compas+cola)*fr),fr);
+    const une=c.createChannelMerger(2), base=c.createGain(), perc=c.createGain();
+    base.connect(une,0,0); perc.connect(une,0,1); une.connect(c.destination);
+    const ruido=c.createBuffer(1,fr,fr), rd=ruido.getChannelData(0); for (let i=0;i<rd.length;i++) rd[i]=Math.random()*2-1;
+    const menor=ac.endsWith('m'), raiz=NOTAS[ac[0]], bajo=36+raiz-(raiz>7?12:0), a=60+raiz-(raiz>6?12:0);
+    const triada=[0,menor?3:4,7], esc=k=>a+triada[k%3]+12*Math.floor(k/3);
+    const mel=(n>=8&&n<12?S.B:n>=12?[S.B[0],S.B[1],S.A[2],S.B[3]]:S.A)[n%4], remate=n%8===7;
+    for (let k=0;k<16;k++){
+      const t=k*paso, b=S.bajo[k], m=mel[k], ar=S.arp[k];
+      if (b!=='.') tono(c,base,bajo+(b==='7'?7:b==='o'?12:0),t,paso*1.5,.34,'sawtooth',520);
+      if (S.acomp[k]==='x') triada.forEach((x,i)=>tono(c,base,a+x,t+(S.palmas?i*.012:0),paso*1.6,.085,S.onda,S.filtro));
+      if (m!=='.'){
+        let largo=1; while (k+largo<16 && mel[k+largo]==='.' && largo<4) largo++;
+        tono(c,base,esc(+m),t,paso*largo*.95,.2,S.onda,S.filtro*1.3);
+        tono(c,base,esc(+m)+12,t,paso*largo*.7,.05,'triangle');
+        tono(c,base,esc(+m),t+paso*3,paso*largo*.6,.045,S.onda,S.filtro);       // eco
+      }
+      if (ar!=='.') tono(c,perc,esc(+ar)+12,t,paso*.8,.07,S.onda==='triangle'?'triangle':'square',S.onda==='triangle'?0:2600);
+      if (S.bombo[k]==='x') tono(c,perc,62,t,.17,.85,'sine',0,26);
+      if (S.caja[k]==='x'||(remate&&k>=12)){
+        const v=remate&&k>=12 ? .2+.07*(k-12) : S.palmas ? (k%8===0?.4:.24) : .42;
+        percute(c,perc,ruido,t,S.palmas?.07:.13,v,'bandpass',S.palmas?1500:1900);
+        if (S.palmas) percute(c,perc,ruido,t+.014,.06,v*.7,'bandpass',2100);
+      }
+      if (S.plato[k]==='x') percute(c,perc,ruido,t,k%4===2?.07:.03,k%4===2?.17:.1,'highpass',7500);
+    }
+    if (n%8===0) percute(c,perc,ruido,0,.55,.22,'highpass',5000);
+    const r=await new Promise((si,no)=>{ c.oncomplete=e=>si(e.renderedBuffer); const p=c.startRendering(); if (p&&p.catch) p.then(si,no); });
+    const ini=Math.round(n*compas*fr);
+    for (let q=0;q<2;q++){ const d=r.getChannelData(q), o=sal[q]; for (let i=0;i<d.length;i++) o[(ini+i)%L]+=d[i]; }
+  }
+  let pico=0;
+  for (let i=0;i<L;i++) pico=Math.max(pico,Math.abs(sal[0][i]*.9+sal[1][i]));
+  for (let q=0;q<2;q++) for (let i=0;i<L;i++) sal[q][i]*=.8/pico;
+  const out=M.ctx.createBuffer(2,L,fr);
+  sal.forEach((d,q)=>out.getChannelData(q).set(d));
+  return out;
+}
+
+// Los navegadores solo dejan sonar tras un toque: se llama en cada pulsación de la tele
+function activarMusica(){
+  try{
+    if (!M.ctx){
+      M.ctx = new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});  // más colchón contra cortes
+      M.salida = M.ctx.createGain(); M.salida.gain.value = M.si?1:0; M.salida.connect(M.ctx.destination);
+    }
+    if (M.ctx.state!=='running') M.ctx.resume().catch(()=>{});
+  }catch(e){}
+}
+document.addEventListener('visibilitychange', ()=>{ if (H && M.ctx && document.visibilityState==='visible') activarMusica(); });
+
+const suavemente = (param,v,s=.25) => { const t=M.ctx.currentTime; param.cancelScheduledValues(t); param.setTargetAtTime(v,t,s); };
+function pararFuente(f){
+  if (!f) return;
+  suavemente(f.vol.gain,0,.15);
+  setTimeout(()=>{ try{ f.src.stop(); f.vol.disconnect(); }catch(e){} },1000);
+}
+async function ponerSintonia(id){
+  if (!M.ctx || M.quiere===id) return;
+  M.quiere=id;
+  try{
+    if (!M.cache.has(id)) M.cache.set(id, componer(id));
+    const buf=await M.cache.get(id);
+    for (const k of M.cache.keys()) if (M.cache.size>2 && k!==id && k!==M.suena) M.cache.delete(k);   // no acumular memoria
+    if (M.quiere!==id || !M.escena) return;
+    pararFuente(M.fuente);
+    const c=M.ctx, src=c.createBufferSource(), sep=c.createChannelSplitter(2), base=c.createGain(), perc=c.createGain(), vol=c.createGain();
+    src.buffer=buf; src.loop=true; src.connect(sep); sep.connect(base,0); sep.connect(perc,1); base.connect(vol); perc.connect(vol); vol.connect(M.salida);
+    [base.gain.value,perc.gain.value]=MEZCLA[M.escena];
+    src.start(c.currentTime+.05);
+    M.fuente={src,base,perc,vol}; M.suena=id; M.prisa=false;
+  }catch(e){ M.cache.delete(id); if (M.quiere===id) M.quiere=null; }
+}
+const sintoniaActual = () => M.elegida!=='variada' ? M.elegida : IDS_SIN[H && H.fase!=='sala' ? (Math.floor(H.i/3)+1)%IDS_SIN.length : 0];
+function musica(escena){
+  if (!M.ctx){ M.escena=escena; return; }
+  const nueva = escena!==M.escena; M.escena=escena;
+  if (!escena){ pararFuente(M.fuente); M.fuente=null; M.suena=M.quiere=null; return; }
+  if (nueva){
+    if (M.fuente){ suavemente(M.fuente.base.gain,MEZCLA[escena][0]); suavemente(M.fuente.perc.gain,MEZCLA[escena][1]); }
+    ritmo(false);
+    const t=M.ctx.currentTime+.05, n=(m,s,d,v,o,h)=>tono(M.ctx,M.salida,m,t+s,d,v,o,o==='sawtooth'?2400:0,h);
+    if (escena==='resultado'){                       // alguien acierta: campanitas; nadie: trombón triste
+      const bien=Object.values(H.qs[H.i].votos).some(x=>x.pts);
+      if (bien) [72,76,79,84,88].forEach((x,k)=>{ n(x,k*.08,.45,.22,'triangle'); n(x+12,k*.08,.3,.06,'sine'); });
+      else [62,61,60,59].forEach((x,k)=>n(x,k*.28,k===3?.9:.26,.2,'sawtooth',k===3?56:0));
+    } else if (escena==='final') [[67,0,.15],[67,.16,.15],[67,.32,.15],[72,.48,.45],[76,.95,.2],[79,1.17,1.1]].forEach(([x,s,d])=>[x,x-5,x-12].forEach((y,k)=>n(y,s,d,k?.07:.18,k?'triangle':'sawtooth')));
+  }
+  ponerSintonia(sintoniaActual());
+}
+function ritmo(prisa){                               // acelera en los últimos 5 segundos
+  if (!M.fuente || M.prisa===prisa) return;
+  M.prisa=prisa; suavemente(M.fuente.src.playbackRate, prisa?1.122:1, prisa?.5:.1);
+}
+function elegirSintonia(id){
+  M.elegida=id; guarda('localStorage','aqnmc-sintonia',id);
+  if (!M.si) cambiarMusica();
+  $$('[data-a=sintonia]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===id));
+  ponerSintonia(sintoniaActual());
+}
+const selectorMusica = () => `<div class="sint" role="group" aria-label="Sintonía">${[...IDS_SIN,'variada'].map(id=>`<button data-a="sintonia" data-n="${id}" aria-pressed="${M.elegida===id}">${id==='variada'?'Variada':SINTONIAS[id].nombre}</button>`).join('')}</div>`;
+function cambiarMusica(){
+  M.si=!M.si; guarda('localStorage','aqnmc-musica',M.si);
+  activarMusica();
+  if (M.salida) M.salida.gain.setTargetAtTime(M.si?1:0, M.ctx.currentTime, .04);
+  $$('[data-a=musica]').forEach(b=>{ b.outerHTML=botonMusica(b.classList.contains('claro')); });
+  const b=$('[data-a=musica]'); if (b) b.focus({preventScroll:true});
+}
+const botonMusica = grande => `<button class="${grande?'btn claro':'mus'}" data-a="musica" aria-pressed="${M.si}" ${grande?'':'aria-label="Música"'}>${grande?(M.si?'Quitar música':'Poner música'):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>${M.si?'':'<path d="M3 3l18 18" stroke="#cf2138" stroke-width="3"/>'}</svg>`}</button>`;
+
+/* ============================================================
+   7. HOST: PANTALLAS
+   ============================================================ */
+let pintada = '';
+function opcionesHTML(ops, etiqueta, extra){
+  return ops.map((o,k)=>`<${etiqueta} class="op op${k} ${extra?extra(k).c||'':''}" ${extra?extra(k).a||'':''}><span class="letra">${'ABCD'[k]}</span><span class="txt">${esc(o)}</span>${extra?extra(k).h||'':''}</${etiqueta}>`).join('');
+}
+function pintarHost(){
+  AV=repartoAvatares(H.jug);
+  app.className='host';
+  if (H.fase==='sala') pintarSala();
+  else if (H.fase==='pregunta') pintarPregunta();
+  else if (H.fase==='resultado') pintarResultado();
+  else if (pintada!=='final'){
+    app.innerHTML = finalHTML(datosFinal(), null, `<div class="botonera"><button class="btn" data-a="otra">Jugar otra vez<small>Con preguntas nuevas</small></button>${botonMusica(true)}<button class="btn claro" data-a="cerrar">Cerrar la sala</button></div>`);
+    scrollTo(0,0);
+  }
+  pintada = H.fase;
+  musica(H.fase);
+}
+function pintarSala(){
+  const ls=listos(), pend=IDS.filter(id=>H.jug[id]&&!H.jug[id].listo);
+  const dir = location.protocol.startsWith('http') ? (location.host+location.pathname).replace(/(index\.html)?$/,'').replace(/\/$/,'') : '';
+  const foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset : {};
+  const fa=foco.a, fn=foco.n;
+  app.innerHTML = `<section class="sala">
+    <div class="sala-cab"><p>Entra con el móvil en ${dir?`<b>${esc(dir)}</b>`:'esta misma web'} y escribe</p>
+      <div class="codigo" aria-label="Código ${esc([...H.code].join(' '))}">${esc(H.code)}</div></div>
+    <div class="rejilla">${IDS.map(id=>{
+      const j=H.jug[id], est=!j?'Fuera':j.listo?'Listo':'Respondiendo';
+      return `<div class="pers ${j?'on':''} ${j&&j.listo?'listo':''}">${avatar(id,!j?'dormido':j.listo?'feliz':'atento')}<b>${nom(id)}</b><span>${est}${j&&!enLinea(id)?' · sin conexión':''}</span></div>`;}).join('')}</div>
+    <div class="control tarjeta">
+      ${ls.length<2 ? `<p style="font-weight:700;font-size:1.15rem">${ls.length?'Falta 1 jugador listo para poder empezar':'Hacen falta 2 jugadores listos para empezar'}</p>` : `
+      <p style="font-weight:700" id="cuantas">Preguntas por persona</p>
+      <div class="segm" role="group" aria-labelledby="cuantas">${[1,2,3,4].map(k=>`<button data-a="n" data-n="${k}" aria-pressed="${H.n===k}">${k}</button>`).join('')}</div>
+      ${pend.length?`<p>Aún respondiendo: <b>${pend.map(nom).join(', ')}</b>. Si empezáis ya, podrán jugar, pero no saldrán preguntas sobre ellos.</p>`:''}
+      <button class="btn" data-a="empezar">Empezar partida</button>`}
+      <p style="font-weight:700">Sintonía</p>${selectorMusica()}
+      <div class="linea" style="font-size:1rem">${botonMusica()}${document.fullscreenEnabled&&!document.fullscreenElement?'<button class="enlace" data-a="completa">Pantalla completa</button>':''}</div>
+    </div></section>`;
+  if (fa){ const b=$(`[data-a="${fa}"]${fn?`[data-n="${fn}"]`:''}`); if (b) b.focus(); }
+}
+function pintarPregunta(){
+  const q=H.qs[H.i], votos=Object.keys(q.votos).length;
+  if (pintada!=='pregunta'){
+    app.innerHTML = `<section class="juego">
+      <div class="linea"><span>Pregunta ${H.i+1} de ${H.qs.length}</span><span id="votos" aria-live="polite"></span><span class="fin">${botonMusica()}<span class="seg"></span></span></div>
+      <div class="tiempo"><i></i></div>
+      <div class="enunciado tarjeta ${q.p.length>75?'larga':''}"><h2>${esc(q.p)}</h2></div>
+      <div class="ops">${opcionesHTML(q.ops,'div')}</div></section>`;
+    scrollTo(0,0);
+    pintarTiempo(H.fin-Date.now());
+  }
+  // Solo el número: si se vieran las caras, se descubriría de quién va la pregunta
+  $('#votos').textContent = votos===1 ? '1 respuesta' : `${votos} respuestas`;
+}
+function pintarResultado(){
+  const q=H.qs[H.i], ult=H.i+1===H.qs.length, foco=document.activeElement&&document.activeElement.dataset.a;
+  app.innerHTML = `<section class="res"><div>
+      <div class="linea"><span>Pregunta ${H.i+1} de ${H.qs.length}</span>${botonMusica()}</div><h2>${esc(q.p)}</h2>
+      <div class="ops">${opcionesHTML(q.ops,'div',k=>({c:k===q.ok?'si':'no',
+        h:`<span class="votos">${Object.keys(q.votos).filter(id=>q.votos[id].o===k).map(id=>`<span title="${nom(id)}">${avatar(id,k===q.ok?'feliz':'triste')}</span>`).join('')}</span>`}))}</div>
+    </div><div>
+      <div class="tarjeta"><h2 style="margin-bottom:12px">Clasificación</h2>${tablaHTML(clasificacion(), null, id=>q.veta===id?(q.sobre?'Protagonista':'Hizo la pregunta'):'+'+puntos(q.votos[id]?q.votos[id].pts:0))}</div>
+      <button class="btn" data-a="sig">${ult?'Ver el podio':'Siguiente pregunta'}<small id="cuenta">${textoCuenta()}</small></button>
+      <button class="btn claro" data-a="pausa">${H.sigue?'Pausar':'Seguir automático'}</button>
+    </div></section>`;
+  if (pintada!=='resultado') scrollTo(0,0);
+  const f=$(`[data-a="${pintada==='resultado'&&foco||'sig'}"]`); if (f && (foco || pintada!=='resultado')) f.focus({preventScroll:true});
+}
+function tablaHTML(t, yo, gana){
+  return `<ol class="tabla">${t.map(x=>`<li class="${x.id===yo?'yo':''}"><span class="n">${x.pos}</span>${avatar(x.id)}<span>${nom(x.id)}</span><span class="mas">${gana?gana(x.id):''}</span><span class="pts">${puntos(x.pts)}</span></li>`).join('')}</ol>`;
+}
+function finalHTML(d, yo, pie){
+  const orden=[1,0,2], ganan=d.tabla.filter(x=>x.pos===1).map(x=>nom(x.id));
+  const titulo = !d.tabla[0] || !d.tabla[0].pts ? '¡Nadie ha acertado ni una!' : ganan.length>1 ? `¡Empate entre ${ganan.slice(0,-1).join(', ')} y ${ganan[ganan.length-1]}!` : `¡Gana ${ganan[0]}!`;
+  return `<section class="final"><h1>${titulo}</h1>
+    <div class="podio">${orden.map(k=>{ const x=d.tabla[k]; return x?`<div class="p${x.pos}">${avatar(x.id)}<b>${nom(x.id)}</b><div class="peld"><strong>${x.pos}</strong>${puntos(x.pts)}</div></div>`:'<div></div>'; }).join('')}</div>
+    ${d.tabla.length>3?`<div class="tarjeta" style="max-width:820px;width:100%;margin:0 auto">${tablaHTML(d.tabla.slice(3),yo)}</div>`:''}
+    ${pie}
+    <h2 style="font-size:2rem">Repaso de las preguntas</h2>
+    <div class="repaso">${d.repaso.map((q,k)=>`<article class="tarjeta"><h3>${k+1}. ${esc(q.p)}</h3><p class="correcta">✓ ${esc(q.ops[q.ok])}</p>
+      <ul class="eligio">${d.tabla.map(({id})=>{ const v=q.votos[id], bien=v===q.ok;
+        const txt = id===q.veta ? `<span class="suave">${q.sobre?'La pregunta iba de esta persona':'Escribió la pregunta'}</span>` : v===undefined ? '<span class="suave">No respondió</span>' : `<span class="${bien?'bien':'mal'}">${bien?'✓':'✗'} ${esc(q.ops[v])}</span>`;
+        return `<li>${avatar(id, id===q.veta?'atento':v===undefined?'dormido':bien?'feliz':'triste')}<b>${nom(id)}</b>${txt}</li>`; }).join('')}</ul></article>`).join('')}</div>
+  </section>`;
+}
+function confeti(){
+  const c=document.createElement('div'); c.className='papel';
+  const col=['#cf2138','#1c5bc9','#1c7d38','#6a1b9a','#ff7ab8','#fff6dd'];
+  c.innerHTML=Array.from({length:70},()=>`<i style="left:${azar(100)}%;background:${col[azar(6)]};animation-duration:${2.5+Math.random()*3}s;animation-delay:${Math.random()*1.5}s"></i>`).join('');
+  document.body.append(c); setTimeout(()=>c.remove(),7500);
+}
+
+/* ============================================================
+   8. JUGADOR: CONEXIÓN (con reconexión automática)
+   ============================================================ */
+let J = null;   // {code, ficha, peer, conn, turno, visto, dentro, vista, editando}
+let ficha = lee('sessionStorage','aqnmc-ficha');
+if (!ficha){ ficha = Math.random().toString(36).slice(2)+Date.now().toString(36); guarda('sessionStorage','aqnmc-ficha',ficha); }
+
+function pantallaCodigo(error, code){
+  app.className='movil';
+  app.innerHTML = `<form class="centro" id="fcod"><h1 class="txtc" style="font-size:2.4rem">Escribe el código de la tele</h1>
+    <input class="campo-codigo" id="cod" aria-label="Código de la sala" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FAM4" value="${esc(code||'')}">
+    ${error?`<p class="error" role="alert">${esc(error)}</p>`:''}
+    <button class="btn">Entrar</button><button type="button" class="enlace" data-a="inicio">Volver</button></form>`;
+  $('#cod').focus();
+}
+function entrar(code){
+  if (!hayPeer()) return;
+  cerrarJugador();
+  J = {code, turno:0, dentro:false, vista:null, editando:false, visto:0, clave:''};
+  pantallaCargando('Conectando con la tele…');
+  despierta();
+  conectar();
+  J.reloj = setInterval(vigilar, 1000);
+}
+function cerrarJugador(){
+  if (!J) return;
+  const j=J; J=null;
+  clearInterval(j.reloj); clearTimeout(j.limite);
+  try{ j.peer && j.peer.destroy(); }catch(e){}
+}
+function conectar(){
+  const j=J, turno=++j.turno, vale=()=>J===j && j.turno===turno;
+  clearTimeout(j.limite);
+  try{ j.peer && j.peer.destroy(); }catch(e){}
+  j.abierta=false; j.probando=true; j.inicio=Date.now();
+  const p = j.peer = new Peer({debug:0});
+  const fallo = txt => {
+    if (!vale()) return;
+    clearTimeout(j.limite);
+    if (!j.dentro){ const c=j.code; cerrarJugador(); return pantallaCodigo(txt, c); }
+    j.abierta=false; j.probando=false; j.turno++;          // ya estaba dentro: vigilar() lo reintenta
+    j.reintento=Date.now()+2500;
+    try{ p.destroy(); }catch(e){}
+    avisar('Reconectando con la tele…');
+  };
+  j.fallo = fallo;
+  j.limite = setTimeout(()=>fallo('No se ha podido conectar con la tele. Prueba a poner el móvil en el mismo wifi que ella.'), 15000);
+  p.on('open', ()=>{
+    if (!vale()) return;
+    const c = j.conn = p.connect(PREFIJO+j.code, {reliable:true});
+    c.on('open', ()=>{ if (vale()) c.send({t:'hola', ficha}); });
+    c.on('data', m=>{
+      if (!vale() || !m) return;
+      j.visto=Date.now();
+      if (m.t==='ping') return envia(c,{t:'pong'});
+      if (m.t!=='vista') return;
+      clearTimeout(j.limite);
+      if (!j.abierta){ j.abierta=true; j.probando=false; avisar(''); }
+      j.dentro=true; j.vista=m; j.recibida=Date.now();
+      pintarJugador();
+    });
+    c.on('close', ()=>fallo('Se ha cortado la conexión con la tele. Vuelve a entrar.'));
+    c.on('error', ()=>fallo('Se ha cortado la conexión con la tele. Vuelve a entrar.'));
+  });
+  p.on('error', e=>{
+    if (e.type==='peer-unavailable') fallo('No existe ninguna sala con ese código. Míralo otra vez en la tele.');
+    else if (e.type==='browser-incompatible') fallo('Este navegador no permite conectar con la tele. Prueba con Chrome o Safari actualizados.');
+    else if (!j.abierta) fallo('No se ha podido conectar. Revisa internet e inténtalo otra vez.');
+  });
+}
+function vigilar(){
+  if (!J || !J.dentro) return;
+  if (J.abierta && Date.now()-J.visto>10000) return J.fallo('');
+  if (!J.abierta && !J.probando && Date.now()>J.reintento) conectar();
+}
+document.addEventListener('visibilitychange', ()=>{   // al desbloquear el móvil, reconecta sin esperar
+  if (document.visibilityState==='visible' && J && J.dentro && J.abierta && Date.now()-J.visto>6000) conectar();
+});
+function manda(m){
+  if (J && J.abierta && envia(J.conn,m)) return true;
+  avisar('Sin conexión con la tele. Espera un momento…', 3000); return false;
+}
+setInterval(()=>{                                    // barra de tiempo del móvil
+  if (J && J.vista && J.vista.fase==='pregunta') pintarTiempo(J.vista.queda-(Date.now()-J.recibida));
+},100);
+
+/* ============================================================
+   9. JUGADOR: PANTALLAS
+   ============================================================ */
+function pintarJugador(){
+  const v=J.vista; let clave=v.fase;
+  AV=v.av||{};
+  if (v.fase!=='sala' && v.fase!=='elegir') J.editando=J.avatares=false;
+  else if (v.fase!=='sala') J.editando=false;
+  if (J.pide && v.yo && AV[v.yo]===J.pide){ guarda('localStorage','aqnmc-avatar-'+v.yo,J.pide); J.pide=null; J.avatares=false; }
+  if (v.fase==='sala') clave = (!v.listo||J.editando) ? 'form'+v.partida+'-'+v.yo : 'espera';
+  if (v.fase==='sala' && J.avatares) clave='av-'+AV[v.yo]+v.cogidos;
+  if (v.fase==='pregunta') clave='p'+v.i+'-'+v.mio;
+  if (v.fase==='resultado') clave='r'+v.i;
+  if (v.fase==='elegir') clave='e'+JSON.stringify([v.pers,v.av]);
+  if (clave===J.clave) return;                       // nada nuevo: no toca lo que se está escribiendo
+  const antes=J.clave; J.clave=clave;
+  app.className='movil';
+  if (v.fase==='elegir') pintarElegir(v);
+  else if (clave.startsWith('av-')) pintarAvatares(v);
+  else if (v.fase==='sala') clave==='espera' ? pintarEspera(v) : pintarFormulario(v.yo);
+  else if (v.fase==='pregunta') pintarBotones(v);
+  else if (v.fase==='resultado') pintarMiResultado(v);
+  else { app.innerHTML=finalHTML(v, v.yo, '<p class="txtc" style="font-weight:500">Para jugar otra vez, pulsad el botón en la tele: os llegarán preguntas nuevas.</p>'); confeti(); }
+  if (clave.split('-')[0]!==antes.split('-')[0]) scrollTo(0,0);
+}
+function pintarElegir(v){
+  app.innerHTML = `<section class="centro"><h1 class="txtc" style="font-size:2.6rem">¿Quién eres?</h1>
+    <div class="rejilla" style="grid-template-columns:repeat(auto-fit,minmax(135px,1fr))">${IDS.map(id=>`<button class="pers ${v.pers[id]?'':'on'}" data-a="soy" data-id="${id}" ${v.pers[id]?'disabled':''}>${avatar(id,v.pers[id]?'dormido':'feliz')}<b>${nom(id)}</b><span>${v.pers[id]?'Ya está cogido':'Libre'}</span></button>`).join('')}</div></section>`;
+}
+function pintarAvatares(v){
+  app.innerHTML = `<section class="centro"><h1 class="txtc" style="font-size:2.3rem">${nom(v.yo)}, elige tu avatar</h1>
+    <div class="galeria">${IDS_AV.map(a=>{ const no=v.cogidos.includes(a), mio=AV[v.yo]===a;
+      return `<button data-a="avatar" data-id="${a}" aria-label="${AVATARES[a].n}${no?', ya cogido':''}" aria-pressed="${mio}" ${no?'disabled':''}>${dibujo(a,no?'dormido':'feliz')}</button>`; }).join('')}</div>
+    <button class="btn" data-a="listoav">Seguir con ${AVATARES[AV[v.yo]].n}</button></section>`;
+}
+const claveBorrador = id => 'aqnmc-borrador-'+id;
+function extraHTML(e={p:'',ok:'',mal:[]}){
+  return `<fieldset class="tarjeta preg extra" style="border:0"><div class="extra-cab"><b>Pregunta sobre la familia</b><button type="button" class="enlace" data-a="quitar">Quitar</button></div>
+    <input class="campo" data-x="p" maxlength="120" aria-label="Pregunta" placeholder="¿Quién rompió el jarrón?" value="${esc(e.p)}">
+    <input class="campo buena" data-x="ok" maxlength="60" aria-label="Respuesta correcta" placeholder="Respuesta correcta" value="${esc(e.ok)}">
+    ${[0,1,2].map(k=>`<input class="campo" data-x="mal" maxlength="60" aria-label="Respuesta falsa ${k+1}" placeholder="Respuesta falsa ${k+1}${k?' (opcional)':''}" value="${esc(e.mal[k]||'')}">`).join('')}
+    <p class="error" role="alert" style="margin-top:10px" hidden></p></fieldset>`;
+}
+function pintarFormulario(yo){
+  const b = lee('localStorage', claveBorrador(yo)) || {}, temas = J.vista.temas.map(id=>TEMA[id]).filter(Boolean);
+  if (b.partida!==J.vista.partida) b.extra = [];      // partida nueva: las preguntas de familia empiezan de cero
+  app.innerHTML = `<form class="form" id="fresp" autocomplete="off">
+    <div class="quien">${avatar(yo)}<div><h2>¡Hola, ${nom(yo)}!</h2><p>Responde en secreto. Con ${MINIMO} respuestas ya puedes jugar.</p><button type="button" class="enlace" style="padding:6px 0" data-a="avatares">Cambiar avatar</button></div></div>
+    ${temas.map(t=>`<div class="tarjeta preg"><label for="r-${t.id}">${t.form}</label><input class="campo" id="r-${t.id}" data-t="${t.id}" maxlength="60" placeholder="${esc(t.ej)}" value="${esc((b.resp||{})[t.id]||'')}"></div>`).join('')}
+    <div id="extras" style="display:contents">${(b.extra||[]).map(extraHTML).join('')}</div>
+    <button type="button" class="btn claro" data-a="mas">Añadir una pregunta sobre la familia<small>Opcional</small></button>
+    <button type="button" class="enlace" data-a="soltar">No soy ${nom(yo)}</button>
+    <div class="barra-fija"><button class="btn" id="guardar"></button></div></form>`;
+  repasarFormulario();
+}
+function leerFormulario(){
+  return {resp:Object.fromEntries($$('[data-t]').map(i=>[i.dataset.t,i.value.trim()]).filter(x=>x[1])),
+    extra:$$('.extra').map(f=>({p:$('[data-x=p]',f).value.trim(), ok:$('[data-x=ok]',f).value.trim(), mal:$$('[data-x=mal]',f).map(i=>i.value.trim()).filter(Boolean)}))};
+}
+function repasarFormulario(){
+  const d=leerFormulario(), n=Object.keys(d.resp).length, g=$('#guardar');
+  g.disabled = n<MINIMO;
+  g.innerHTML = n<MINIMO ? `Te ${MINIMO-n===1?'falta 1 respuesta':`faltan ${MINIMO-n} respuestas`}` : `Guardar y listo<small>${n} de ${J.vista.temas.length} respondidas</small>`;
+  $('[data-a=mas]').hidden = $$('.extra').length>=MAX_EXTRA;
+  const previo = lee('localStorage', claveBorrador(J.vista.yo)) || {}, resp = {...previo.resp};
+  $$('[data-t]').forEach(i=>{ resp[i.dataset.t]=i.value.trim(); });
+  guarda('localStorage', claveBorrador(J.vista.yo), {partida:J.vista.partida, resp, extra:d.extra});
+}
+function guardarFormulario(){
+  const d=leerFormulario(); let mal=null;
+  $$('.extra').forEach((f,k)=>{
+    const e=d.extra[k], er=$('.error',f), vacia=!e.p&&!e.ok&&!e.mal.length;
+    let t='';
+    if (!vacia){
+      if (!e.p) t='Falta escribir la pregunta.';
+      else if (!e.ok) t='Falta la respuesta correcta.';
+      else if (!e.mal.length) t='Escribe al menos una respuesta falsa.';
+      else if (e.mal.some(m=>m.toLowerCase()===e.ok.toLowerCase())) t='Una respuesta falsa es igual que la correcta.';
+    }
+    er.textContent=t; er.hidden=!t; if (t&&!mal) mal=f;
+  });
+  if (mal) return mal.scrollIntoView({behavior:'smooth',block:'center'});
+  d.extra=d.extra.filter(e=>e.p);
+  if (Object.keys(d.resp).length>=MINIMO && manda({t:'guardar',partida:J.vista.partida,...d})) J.editando=false;
+}
+function pintarEspera(v){
+  app.innerHTML = `<section class="centro txtc"><div class="cara">${avatar(v.yo)}</div><h1 style="font-size:2.8rem">¡Listo, ${nom(v.yo)}!</h1>
+    <p style="font-size:1.15rem;font-weight:500">Tus respuestas están guardadas en secreto. Mira la tele: la partida empieza allí.</p>
+    <button class="btn claro" data-a="editar">Cambiar mis respuestas</button><button class="enlace" data-a="avatares">Cambiar avatar</button></section>`;
+}
+function pintarBotones(v){
+  const ya=v.mio!==null;
+  const aviso = v.veta==='ti' ? 'Esta va de ti: ¡disimula y espera!' : v.veta==='autor' ? 'Esta la has escrito tú: ¡disimula y espera!' : '';
+  app.innerHTML = `<section class="juego"><div class="linea"><span>Pregunta ${v.i+1} de ${v.total}</span><span>${ya?'¡Respuesta enviada!':''}</span><span class="seg"></span></div>
+    <div class="tiempo"><i></i></div>
+    ${aviso?`<div class="aviso tarjeta">${avatar(v.yo,'atento')}<span>${aviso}</span></div>`:''}
+    <div class="ops ${aviso?'fuera':ya?'elegida':''}">${opcionesHTML(v.ops,'button',k=>({c:v.mio===k?'mia':'',a:`data-a="voto" data-k="${k}" ${aviso||ya?'disabled':''}`}))}</div></section>`;
+  pintarTiempo(v.queda);
+}
+function pintarMiResultado(v){
+  const [animo,t,cls] = v.veta ? ['atento', v.veta==='ti'?'¡Iba de ti!':'¡Era tu pregunta!',''] : v.acierto ? ['feliz','¡Acertaste!','bien'] : v.mia!==null ? ['triste','¡Fallaste!','mal'] : ['dormido','No respondiste',''];
+  app.innerHTML = `<section class="centro txtc"><div class="cara">${avatar(v.yo,animo)}</div><h1 class="grande" style="font-size:clamp(2.4rem,12vw,4rem)">${t}</h1>
+    ${v.acierto?`<p class="grande bien">+${puntos(v.gana)}</p>`:''}
+    <div class="tarjeta"><p class="suave">La respuesta correcta era</p><p style="font-weight:700;font-size:1.35rem;overflow-wrap:anywhere">${esc(v.correcta)}</p>
+    ${v.mia!==null&&!v.acierto?`<p class="mal" style="margin-top:6px;overflow-wrap:anywhere">Tú elegiste: ${esc(v.mia)}</p>`:''}</div>
+    <p style="font-weight:700;font-size:1.2rem">Vas en el puesto ${v.pos} con ${puntos(v.puntos)} puntos</p></section>`;
+}
+
+/* ============================================================
+   10. EVENTOS
+   ============================================================ */
+const ACCIONES = {
+  musica:cambiarMusica,
+  sintonia(b){ elegirSintonia(b.dataset.n); },
+  pausa(){ H.sigue = H.sigue ? 0 : Date.now()+ESPERA; guardarSala(); pintarHost(); },
+  crear(){ activarMusica(); cerrarTodo(); crearSala(); },
+  recuperar(){ activarMusica(); const g=lee('localStorage',CLAVE_SALA); if (g){ cerrarTodo(); pintada=''; crearSala(g); } },
+  unirme(){ pantallaCodigo(); },
+  inicio(){ cerrarTodo(); pantallaInicio(); },
+  n(b){ H.n=+b.dataset.n; cambio(); },
+  empezar, sig:siguiente,
+  completa(){ document.documentElement.requestFullscreen().catch(()=>{}); },
+  otra(){ $$('.papel').forEach(x=>x.remove()); Object.assign(H, {fase:'sala', qs:[], i:0}, nuevaPartida());
+    IDS.forEach(id=>{ if (H.jug[id]){ H.pts[id]=0; Object.assign(H.jug[id], {listo:false, resp:{}, extra:[]}); } }); cambio(); scrollTo(0,0); },
+  cerrar(b){
+    if (!b.dataset.seguro){ b.dataset.seguro='1'; b.textContent='¿Seguro? Pulsa otra vez para cerrar'; return; }
+    borra('localStorage',CLAVE_SALA); cerrarTodo(); pintada=''; pantallaInicio();
+  },
+  soy(b){ J.avatares=true; manda({t:'elige',id:b.dataset.id,av:lee('localStorage','aqnmc-avatar-'+b.dataset.id)}); },
+  avatares(){ J.avatares=true; pintarJugador(); },
+  avatar(b){ if (b.dataset.id===AV[J.vista.yo]) return ACCIONES.listoav(); if (manda({t:'avatar',av:b.dataset.id})) J.pide=b.dataset.id; },
+  listoav(){ J.avatares=false; J.pide=null; pintarJugador(); },
+  soltar(){ manda({t:'suelta'}); },
+  editar(){ J.editando=true; pintarJugador(); },
+  mas(){ $('#extras').insertAdjacentHTML('beforeend',extraHTML()); const u=$$('.extra').pop(); $('.campo',u).focus(); repasarFormulario(); },
+  quitar(b){ b.closest('.extra').remove(); repasarFormulario(); },
+  voto(b){
+    const v=J.vista; if (v.mio!==null || v.veta) return;
+    if (manda({t:'voto',i:v.i,o:+b.dataset.k})){          // marca al instante; el host lo confirma
+      $$('.op').forEach(x=>{ x.disabled=true; }); b.classList.add('mia'); b.parentNode.classList.add('elegida');
+    }
+  }
+};
+app.addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if (H) activarMusica(); if (b && !b.disabled) ACCIONES[b.dataset.a](b); });
+app.addEventListener('input', e=>{
+  if (e.target.id==='cod') e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  else if (e.target.closest('#fresp')) repasarFormulario();
+});
+app.addEventListener('submit', e=>{
+  e.preventDefault();
+  if (e.target.id==='fcod'){ const c=$('#cod').value; c.length===4 ? entrar(c) : pantallaCodigo('El código tiene 4 letras o números.', c); }
+  if (e.target.id==='fresp') guardarFormulario();
+});
+document.addEventListener('fullscreenchange', ()=>{ if (H && H.fase==='sala' && pintada==='sala') pintarHost(); });
+addEventListener('pagehide', ()=>{ try{ hPeer&&hPeer.destroy(); J&&J.peer&&J.peer.destroy(); }catch(e){} });
+addEventListener('pageshow', e=>{ if (e.persisted) location.reload(); });
+
+pantallaInicio();
+</script>
+</body>
+</html>

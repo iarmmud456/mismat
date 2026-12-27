@@ -117,6 +117,9 @@ svg{display:block}
 .op0{background:var(--op0)}.op1{background:var(--op1)}.op2{background:var(--op2)}.op3{background:var(--op3)}
 @media (max-width:620px){.host .ops{grid-template-columns:1fr}.host .op{min-height:62px}}
 
+.fin{display:flex;align-items:center;gap:14px}
+.mus{width:48px;height:48px;padding:10px;border-radius:14px;background:#fff;color:var(--tinta);flex:none}
+
 /* Móvil jugando */
 .movil .ops{flex:1;grid-template-columns:1fr;grid-auto-rows:1fr}
 .movil .op{font-size:clamp(1.2rem,5.4vw,1.8rem);min-height:64px;box-shadow:0 5px 0 #0005}
@@ -197,6 +200,7 @@ const PREFIJO = 'aqnmc-familia-armg-';          // prefijo único: evita chocar 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin O/0, I/1/L: se confunden en la tele
 const TIEMPO = 20000;                           // milisegundos por pregunta
 const MINIMO = 4;                               // respuestas mínimas para estar "Listo"
+const POR_PARTIDA = 10;                         // preguntas personales de cada partida, sacadas del banco TEMAS
 const MAX_EXTRA = 3;                            // preguntas de familia por persona
 const CLAVE_SALA = 'aqnmc-sala';
 
@@ -241,8 +245,100 @@ const TEMAS = [
    relleno:['Oler los libros nuevos','Ordenar por colores','Poner el volumen en número par','No pisar las rayas del suelo','Dormir con calcetines','Hablar con las plantas','Doblar las bolsas en triángulo','Mirar debajo de la cama','Oler la comida antes de probarla']},
   {id:'nadie', form:'¿Qué haces cuando nadie te ve?', ej:'Bailar en la cocina',
    dir:n=>`¿Qué hace ${n} cuando nadie le ve?`, inv:a=>`¿Quién hace esto cuando nadie le ve: «${a}»?`,
-   relleno:['Cantar delante del espejo','Comer directamente de la nevera','Hablar a solas','Ensayar discursos','Poner caras raras','Beber del cartón de leche','Bailar en pijama','Cotillear por la ventana','Comerse el último trozo']}
+   relleno:['Cantar delante del espejo','Comer directamente de la nevera','Hablar a solas','Ensayar discursos','Poner caras raras','Beber del cartón de leche','Bailar en pijama','Cotillear por la ventana','Comerse el último trozo']},
+  {id:'postre', form:'¿Cuál es tu postre o dulce favorito?', ej:'Tarta de queso',
+   dir:n=>`¿Cuál es el postre favorito de ${n}?`, inv:a=>`¿Quién dice que su postre favorito es «${a}»?`,
+   relleno:['Arroz con leche','Tarta de queso','Helado de chocolate','Natillas','Flan de huevo','Torrijas','Tiramisú','Churros con chocolate','Brownie']},
+  {id:'animal', form:'Si fueras un animal, ¿cuál serías?', ej:'Un gato dormilón',
+   dir:n=>`Si ${n} fuera un animal, ¿cuál sería?`, inv:a=>`¿Quién dice que sería este animal: «${a}»?`,
+   relleno:['Un delfín','Un perezoso','Un águila','Un león','Un pingüino','Un koala','Un zorro','Una tortuga','Un mono']},
+  {id:'isla', form:'¿Qué te llevarías a una isla desierta?', ej:'Mi almohada',
+   dir:n=>`¿Qué se llevaría ${n} a una isla desierta?`, inv:a=>`¿Quién se llevaría esto a una isla desierta: «${a}»?`,
+   relleno:['Un cuchillo','Una hamaca','Crema solar','Un balón','Una caña de pescar','Un mechero','Una guitarra','El móvil','Un libro gordo']},
+  {id:'invisible', form:'¿Qué harías si fueras invisible un día?', ej:'Colarme en el cine',
+   dir:n=>`¿Qué haría ${n} si fuera invisible un día?`, inv:a=>`¿Quién haría esto si fuera invisible un día: «${a}»?`,
+   relleno:['Dar sustos a todos','Colarme en un concierto','Escuchar qué dicen de mí','Viajar gratis en avión','Entrar en el Palacio Real','Mover cosas y hacer de fantasma','Colarme en un parque de atracciones','Cotillear a los vecinos']},
+  {id:'famoso', form:'¿Con qué famoso te irías a cenar?', ej:'Alguien que admires',
+   dir:n=>`¿Con qué famoso se iría a cenar ${n}?`, inv:a=>`¿Quién se iría a cenar con «${a}»?`,
+   relleno:['Rafa Nadal','Rosalía','Antonio Banderas','Shakira','Leo Messi','Penélope Cruz','David Broncano','Lola Índigo','Karlos Arguiñano']},
+  {id:'nino', form:'¿Qué querías ser de mayor cuando eras peque?', ej:'Astronauta',
+   dir:n=>`¿Qué quería ser ${n} de mayor?`, inv:a=>`¿Quién quería ser esto de mayor: «${a}»?`,
+   relleno:['Futbolista','Veterinario','Bombero','Cantante','Piloto','Detective','Bailarina','Heladero','Inventor']},
+  {id:'tarea', form:'¿Qué tarea de casa odias más?', ej:'Planchar',
+   dir:n=>`¿Qué tarea de casa odia más ${n}?`, inv:a=>`¿Quién odia esta tarea de casa: «${a}»?`,
+   relleno:['Fregar los platos','Limpiar el baño','Tender la ropa','Sacar la basura','Hacer la cama','Quitar el polvo','Doblar calcetines','Pasar la aspiradora','Limpiar los cristales']},
+  {id:'domingo', form:'¿Cuál es tu plan perfecto de domingo?', ej:'Peli y manta',
+   dir:n=>`¿Cuál es el plan perfecto de domingo de ${n}?`, inv:a=>`¿Quién dice que su domingo perfecto es «${a}»?`,
+   relleno:['Dormir hasta las doce','Comida en familia','Ir a la playa','Salir al campo','Maratón de series','No quitarme el pijama','Ir de tapas','Ver el fútbol','Una siesta eterna']},
+  {id:'risa', form:'¿Qué te hace reír siempre?', ej:'Las caídas tontas',
+   dir:n=>`¿Qué hace reír siempre a ${n}?`, inv:a=>`¿A quién le hace reír siempre esto: «${a}»?`,
+   relleno:['Los vídeos de gatos','Los chistes malos','Las cosquillas','Que alguien se tropiece','Los memes','Las imitaciones','Los sustos','La risa de otra persona']},
+  {id:'enfado', form:'¿Qué te saca de quicio?', ej:'Que mastiquen fuerte',
+   dir:n=>`¿Qué saca de quicio a ${n}?`, inv:a=>`¿A quién le saca de quicio esto: «${a}»?`,
+   relleno:['La gente impuntual','Que hablen en el cine','Los atascos','Que me interrumpan','El wifi lento','Esperar colas','Que dejen luces encendidas','Que me despierten','Perder las llaves']},
+  {id:'gasto', form:'¿En qué te gastas el dinero sin pensarlo?', ej:'En zapatillas',
+   dir:n=>`¿En qué se gasta el dinero ${n} sin pensarlo?`, inv:a=>`¿Quién se gasta el dinero sin pensarlo en esto: «${a}»?`,
+   relleno:['En comida','En ropa','En viajes','En libros','En videojuegos','En chuches','En regalos','En cosas para la casa','En entradas de conciertos']},
+  {id:'talento', form:'¿Cuál es tu talento oculto?', ej:'Silbar con los dedos',
+   dir:n=>`¿Cuál es el talento oculto de ${n}?`, inv:a=>`¿Quién dice que su talento oculto es «${a}»?`,
+   relleno:['Mover las orejas','Imitar voces','Dormirme en segundos','Hacer malabares','Aparcar a la primera','Encontrar cosas perdidas','Eructar el abecedario','Recordar cumpleaños','Hacer croquetas perfectas']},
+  {id:'desastre', form:'¿Qué se te da fatal?', ej:'Cantar',
+   dir:n=>`¿Qué se le da fatal a ${n}?`, inv:a=>`¿A quién se le da fatal esto: «${a}»?`,
+   relleno:['Cocinar','Bailar','Dibujar','Madrugar','Guardar secretos','Orientarme','Contar chistes','Las matemáticas','Montar muebles']},
+  {id:'emoji', form:'¿Qué emoji usas más?', ej:'😂',
+   dir:n=>`¿Qué emoji usa más ${n}?`, inv:a=>`¿Quién usa sin parar este emoji: «${a}»?`,
+   relleno:['😂','❤️','👍','😘','🤦','🥳','😱','🙄','💪']},
+  {id:'estacion', form:'¿Cuál es tu momento favorito del año?', ej:'La Nochebuena',
+   dir:n=>`¿Cuál es el momento del año favorito de ${n}?`, inv:a=>`¿Quién dice que su momento favorito del año es «${a}»?`,
+   relleno:['Las vacaciones de verano','La mañana de Reyes','Mi cumpleaños','La primavera','La Semana Santa','El primer día de playa','La feria','El otoño','La Nochevieja']},
+  {id:'desayuno', form:'¿Qué desayunas en un día perfecto?', ej:'Tostada con aceite',
+   dir:n=>`¿Qué desayuna ${n} en un día perfecto?`, inv:a=>`¿Quién desayuna esto en un día perfecto: «${a}»?`,
+   relleno:['Churros con chocolate','Tostada con tomate y jamón','Tortitas','Cereales','Fruta y yogur','Un cruasán','Solo café','Huevos revueltos','Galletas con leche']},
+  {id:'pizza', form:'¿Qué ingrediente nunca falta en tu pizza?', ej:'Mucho queso',
+   dir:n=>`¿Qué ingrediente nunca falta en la pizza de ${n}?`, inv:a=>`¿Quién siempre pide esto en su pizza: «${a}»?`,
+   relleno:['Champiñones','Pepperoni','Jamón','Piña','Aceitunas','Atún','Beicon','Cebolla','Extra de queso']},
+  {id:'casa', form:'¿Cuál es tu rincón favorito de la casa?', ej:'El sofá',
+   dir:n=>`¿Cuál es el rincón de casa favorito de ${n}?`, inv:a=>`¿Quién dice que su rincón favorito de la casa es «${a}»?`,
+   relleno:['La cama','La cocina','La terraza','La ducha','Delante de la nevera','El sillón','El escritorio','Junto a la ventana']},
+  {id:'salvar', form:'¿Qué objeto salvarías de un incendio?', ej:'Las fotos',
+   dir:n=>`¿Qué objeto salvaría ${n} de un incendio?`, inv:a=>`¿Quién salvaría esto de un incendio: «${a}»?`,
+   relleno:['El móvil','El álbum de fotos','El ordenador','La cartera','Un peluche','Las joyas','La consola','El jamón','Un jersey viejo']},
+  {id:'pasado', form:'¿A qué época viajarías en el tiempo?', ej:'Los años 80',
+   dir:n=>`¿A qué época viajaría ${n} en el tiempo?`, inv:a=>`¿Quién viajaría en el tiempo a «${a}»?`,
+   relleno:['La época de los dinosaurios','El antiguo Egipto','La Edad Media','La Antigua Roma','Los años 60','El futuro lejano','El Salvaje Oeste','La época de los piratas']},
+  {id:'cambio', form:'¿Qué personaje de ficción te gustaría ser?', ej:'Un mago',
+   dir:n=>`¿Qué personaje de ficción le gustaría ser a ${n}?`, inv:a=>`¿A quién le gustaría ser este personaje: «${a}»?`,
+   relleno:['Sherlock Holmes','Robin Hood','Peter Pan','Mary Poppins','Indiana Jones','Hermione','Spiderman','Don Quijote','Pippi Calzaslargas']},
+  {id:'aprender', form:'¿Qué te gustaría aprender a hacer?', ej:'Tocar el piano',
+   dir:n=>`¿Qué le gustaría aprender a hacer a ${n}?`, inv:a=>`¿A quién le gustaría aprender esto: «${a}»?`,
+   relleno:['Surfear','Tocar la guitarra','Hablar japonés','Bailar salsa','Coser','Pilotar un avión','Hacer magia','Cocinar sushi','Bucear']},
+  {id:'locura', form:'¿Qué locura harías alguna vez en la vida?', ej:'Tirarme en paracaídas',
+   dir:n=>`¿Qué locura haría ${n} alguna vez en la vida?`, inv:a=>`¿Quién haría esta locura: «${a}»?`,
+   relleno:['Nadar con tiburones','Raparme la cabeza','Hacer puenting','Mudarme a otro país','Salir en un concurso de tele','Correr un maratón','Dormir en el desierto','Hacerme un tatuaje','Subir en globo']},
+  {id:'regalo', form:'¿Qué regalo te haría muchísima ilusión?', ej:'Un viaje sorpresa',
+   dir:n=>`¿Qué regalo le haría muchísima ilusión a ${n}?`, inv:a=>`¿A quién le haría muchísima ilusión este regalo: «${a}»?`,
+   relleno:['Una bici','Entradas para un concierto','Un perrito','Un reloj','Un día de spa','Una cámara de fotos','Un robot de cocina','Unas zapatillas','Una fiesta sorpresa']},
+  {id:'excusa', form:'¿Qué excusa pones para no salir?', ej:'Me duele la cabeza',
+   dir:n=>`¿Qué excusa pone ${n} para no salir?`, inv:a=>`¿Quién pone esta excusa para no salir: «${a}»?`,
+   relleno:['Estoy muy cansado','Mañana madrugo','Tengo mucho que hacer','No tengo qué ponerme','Se me ha hecho tarde','Creo que va a llover','No he visto el mensaje','Me duele la barriga','Ya he cenado']},
+  {id:'movil', form:'¿En qué pierdes más tiempo con el móvil?', ej:'Viendo vídeos',
+   dir:n=>`¿En qué pierde más tiempo ${n} con el móvil?`, inv:a=>`¿Quién pierde el tiempo con el móvil en esto: «${a}»?`,
+   relleno:['WhatsApp','Instagram','TikTok','Jugando','Mirando ropa','Leyendo noticias','YouTube','Haciendo fotos','Buscando recetas']},
+  {id:'norma', form:'Si mandaras en el mundo, ¿qué prohibirías?', ej:'Los lunes',
+   dir:n=>`Si ${n} mandara en el mundo, ¿qué prohibiría?`, inv:a=>`¿Quién prohibiría esto si mandara en el mundo: «${a}»?`,
+   relleno:['Los despertadores','Los exámenes','Los anuncios','Madrugar','El ruido de las motos','Las colas','Las corbatas','El brócoli','Los mosquitos']},
+  {id:'restaurante', form:'Si abrieras un restaurante, ¿qué servirías?', ej:'Solo croquetas',
+   dir:n=>`Si ${n} abriera un restaurante, ¿qué serviría?`, inv:a=>`¿Quién abriría un restaurante para servir esto: «${a}»?`,
+   relleno:['Hamburguesas','Paellas','Tapas','Sushi','Solo postres','Comida mexicana','Pizzas','Platos de cuchara','Desayunos todo el día']},
+  {id:'juego', form:'¿A qué juego ganarías a toda la familia?', ej:'Al parchís',
+   dir:n=>`¿A qué juego dice ${n} que ganaría a toda la familia?`, inv:a=>`¿Quién dice que ganaría a todos a este juego: «${a}»?`,
+   relleno:['Al Monopoly','Al UNO','Al dominó','Al ajedrez','Al ping-pong','Al futbolín','A las cartas','Al escondite','Al Trivial']},
+  {id:'primero', form:'¿Qué es lo primero que haces al despertarte?', ej:'Mirar el móvil',
+   dir:n=>`¿Qué es lo primero que hace ${n} al despertarse?`, inv:a=>`¿Quién hace esto nada más despertarse: «${a}»?`,
+   relleno:['Apagar el despertador y seguir durmiendo','Ir al baño','Beber agua','Preparar café','Estirarme','Quejarme','Abrir la ventana','Ducharme','Buscar las zapatillas']}
 ];
+
+const TEMA = Object.fromEntries(TEMAS.map(t=>[t.id,t]));
 
 /* ============================================================
    2. UTILIDADES
@@ -374,12 +470,26 @@ let hPeer = null;
 const enlaces = new Map();    // ficha del móvil -> {conn, visto}
 let relojHost = null, latido = null;
 
+// Saca 10 temas al azar y recuerda los ya vistos: no se repite ninguno hasta agotar el banco
+function sortearTemas(){
+  let vistos = (lee('localStorage','aqnmc-vistos')||[]).filter(id=>TEMA[id]);
+  let libres = mezclar(TEMAS.map(t=>t.id).filter(id=>!vistos.includes(id)));
+  if (libres.length<POR_PARTIDA){
+    libres = [...libres, ...mezclar(vistos)]; vistos = [];
+  }
+  const elegidos = libres.slice(0,POR_PARTIDA);
+  guarda('localStorage','aqnmc-vistos',[...vistos,...elegidos]);
+  return elegidos;
+}
+const nuevaPartida = () => ({partida:Math.random().toString(36).slice(2,10), temas:sortearTemas()});
+
 function nuevoCodigo(){ let c=''; for(let i=0;i<4;i++) c+=LETRAS[azar(LETRAS.length)]; return c; }
 
 function crearSala(guardada){
   if (!hayPeer()) return;
   pantallaCargando(guardada?'Recuperando la sala…':'Creando la sala…');
-  H = guardada || {code:nuevoCodigo(), fase:'sala', n:2, jug:{}, pts:{}, qs:[], i:0, fin:0, usados:{}};
+  H = guardada || {code:nuevoCodigo(), fase:'sala', n:2, jug:{}, pts:{}, qs:[], i:0, fin:0, ...nuevaPartida()};
+  if (!H.temas) Object.assign(H, nuevaPartida());
   if (guardada && H.fase==='pregunta') H.fin = Date.now()+TIEMPO+6000; // margen para que vuelvan los móviles
   despierta();
   abrirHost(0, !!guardada);
@@ -423,7 +533,7 @@ function abrirHost(intento, mismo){
 function cerrarTodo(){
   clearInterval(relojHost); clearInterval(latido);
   if (hPeer){ const p=hPeer; hPeer=null; try{p.destroy();}catch(e){} }
-  enlaces.clear(); H=null;
+  enlaces.clear(); H=null; musica(null);
   cerrarJugador();
   avisar('');
 }
@@ -478,9 +588,9 @@ function mensajeJugador(ficha, m){
   }
   if (!yo) return;
   if (m.t==='suelta' && H.fase==='sala'){ delete H.jug[yo]; delete H.pts[yo]; return cambio(); }
-  if (m.t==='guardar' && H.fase==='sala'){
+  if (m.t==='guardar' && H.fase==='sala' && m.partida===H.partida){
     const resp = {};
-    for (const t of TEMAS){ const r = limpiar(m.resp && m.resp[t.id], 60); if (r) resp[t.id]=r; }
+    for (const id of H.temas){ const r = limpiar(m.resp && m.resp[id], 60); if (r) resp[id]=r; }
     if (Object.keys(resp).length < MINIMO) return cambio();
     const extra = (Array.isArray(m.extra)?m.extra:[]).slice(0,MAX_EXTRA).map(e=>({
       p:limpiar(e&&e.p,120), ok:limpiar(e&&e.ok,60),
@@ -520,7 +630,7 @@ function vistaPara(ficha){
     v.pers = Object.fromEntries(IDS.map(id=>[id, enLinea(id)]));
     return v;
   }
-  if (H.fase==='sala'){ v.listo=H.jug[yo].listo; v.listos=listos().length; return v; }
+  if (H.fase==='sala'){ v.listo=H.jug[yo].listo; v.partida=H.partida; v.temas=H.temas; return v; }
   if (H.fase==='final') return Object.assign(v, datosFinal());
   const q = H.qs[H.i], voto = q.votos[yo];
   v.i=H.i; v.total=H.qs.length;
@@ -541,21 +651,14 @@ const datosFinal = () => ({tabla:clasificacion(),
    ============================================================ */
 function generarPreguntas(){
   const con = listos(), n = H.n, qs = [], gastado = new Set();
-  // Temas de cada persona, primero los que no han salido en partidas anteriores de esta sala
   const temas = {};
-  for (const id of con){
-    const t = mezclar(TEMAS.filter(x=>H.jug[id].resp[x.id]));
-    const sinUsar = x => !H.usados[id+x.id];
-    if (t.filter(sinUsar).length < n) t.forEach(x=>{ delete H.usados[id+x.id]; });
-    temas[id] = [...t.filter(sinUsar), ...t.filter(x=>!sinUsar(x))].slice(0,n);
-  }
+  for (const id of con) temas[id] = mezclar(H.temas.filter(t=>H.jug[id].resp[t])).slice(0,n).map(t=>TEMA[t]);
   let ultimo = null, inversa = Math.random()<.5;
   for (let r=0;r<n;r++){
     let ronda = mezclar(con);
     if (ronda[0]===ultimo) ronda.push(ronda.shift());   // nadie sale dos veces seguidas
     for (const id of ronda){
       const t = temas[id][r]; if (!t) continue;
-      H.usados[id+t.id] = 1;
       // Con solo 2 participantes la inversa se adivina sola, así que se usa siempre la directa
       const q = (inversa && con.length>2 && preguntaInversa(id,t,con)) || preguntaDirecta(id,t,con,gastado);
       qs.push(q); inversa = !inversa; ultimo = id;
@@ -624,6 +727,103 @@ function pintarTiempo(q){
 }
 
 /* ============================================================
+   MÚSICA (solo suena en la tele)
+   Melodías propias generadas con Web Audio: sin archivos ni descargas.
+   Los números son notas MIDI (60 = do central, 0 = silencio); cada paso es una corchea.
+   ============================================================ */
+const PIEZAS = {
+  sala:{ppm:104, vol:.5, bajo:[36,33,41,43], acorde:[[60,64,67],[57,60,64],[57,60,65],[59,62,67]],
+    mel:[76,0,79,0,81,79,0,76, 72,0,76,0,74,72,0,69, 69,72,0,77,0,76,74,72, 74,0,71,0,74,0,79,0,
+         79,0,76,0,72,0,76,79, 81,0,0,79,76,0,72,0, 77,76,0,72,0,69,72,0, 71,74,0,79,0,0,0,0]},
+  pregunta:{ppm:126, vol:.55, tenso:true, bajo:[33,41,38,40], acorde:[[57,60,64],[57,60,65],[57,62,65],[56,59,64]],
+    mel:[69,0,76,72,0,76,72,0, 69,0,77,72,0,77,72,0, 69,0,74,77,0,74,69,0, 68,0,71,76,0,71,68,0]},
+};
+PIEZAS.resultado = {...PIEZAS.sala, vol:.3};
+PIEZAS.final = {...PIEZAS.sala, ppm:128, vol:.6, fiesta:true};
+const M = {ctx:null, si:lee('localStorage','aqnmc-musica')!==false, escena:null, bus:null, paso:0, prox:0, ruido:null};
+
+function prepararMusica(ctx){
+  M.ctx = ctx;
+  M.salida = ctx.createGain(); M.salida.gain.value = M.si ? 1.7 : 0;
+  const c = ctx.createDynamicsCompressor(); M.salida.connect(c); c.connect(ctx.destination);
+  M.ruido = ctx.createBuffer(1, ctx.sampleRate*.2, ctx.sampleRate);
+  const d = M.ruido.getChannelData(0); for (let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+}
+// Los navegadores solo dejan sonar tras un toque: se llama en cada pulsación de la tele
+function activarMusica(){
+  try{
+    if (!M.ctx) prepararMusica(new (window.AudioContext||window.webkitAudioContext)());
+    if (M.ctx.state!=='running') M.ctx.resume().catch(()=>{});
+  }catch(e){}
+}
+function nota(midi, t, dur, vol, onda, bus=M.bus, hasta){
+  const o=M.ctx.createOscillator(), g=M.ctx.createGain(), f=440*2**((midi-69)/12);
+  o.type=onda; o.frequency.setValueAtTime(f,t);
+  if (hasta) o.frequency.exponentialRampToValueAtTime(440*2**((hasta-69)/12), t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+.012); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t+dur+.02);
+}
+function golpe(t, dur, vol, corte, tipo='highpass'){
+  const s=M.ctx.createBufferSource(), f=M.ctx.createBiquadFilter(), g=M.ctx.createGain();
+  s.buffer=M.ruido; f.type=tipo; f.frequency.value=corte;
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f); f.connect(g); g.connect(M.bus); s.start(t); s.stop(t+dur);
+}
+function tocarPaso(p, n, t, d){
+  const k=n%8, compas=Math.floor(n/8), b=p.bajo[compas%4], ac=p.acorde[compas%4], m=p.mel[n%p.mel.length];
+  if (m){ nota(m,t,d*1.7,.2,'triangle'); nota(m+12,t,d*.8,.035,'square'); }
+  if (p.tenso){
+    nota(k%2?b+12:b, t, d*.9, .3, 'triangle');
+    golpe(t,.04,k%2?.05:.1,7000);
+    if (k%4===0) nota(48,t,.16,.55,'sine',M.bus,24);
+  } else {
+    if (k===0||k===3||k===6) nota(k===6?b+7:b, t, d*1.6, .34, 'triangle');
+    if (k===2||k===5) ac.forEach(x=>nota(x,t,d*1.1,.07,'triangle'));
+    golpe(t,.03,k%2?.07:.035,8000);
+    if (k%4===0) nota(48,t,.16,p.fiesta?.6:.4,'sine',M.bus,24);
+    if (k%4===2) golpe(t,.11,p.fiesta?.22:.1,1500,'bandpass');
+  }
+}
+function musica(escena){
+  if (M.escena===escena) return;
+  M.escena=escena;
+  if (!M.ctx) return;
+  const t=M.ctx.currentTime;
+  if (M.bus){ const v=M.bus; v.gain.setTargetAtTime(0,t,.05); setTimeout(()=>v.disconnect(),600); M.bus=null; }
+  if (!escena) return;
+  M.bus=M.ctx.createGain(); M.bus.gain.value=PIEZAS[escena].vol; M.bus.connect(M.salida);
+  M.paso=0; M.prox=t+.12;
+  if (escena==='resultado'){                         // alguien acierta: campanitas; nadie: trombón triste
+    const v=H?Object.values(H.qs[H.i].votos):[], bien=v.some(x=>x.pts);
+    if (bien) [72,76,79,84].forEach((x,k)=>nota(x,t+.05+k*.09,.5,.45,'triangle'));
+    else [62,61,60,59].forEach((x,k)=>nota(x,t+.05+k*.3,k===3?.9:.28,.4,'sawtooth',M.bus,k===3?56:0));
+    M.prox=t+(bien?1.1:2.2);
+  } else if (escena==='final'){                      // fanfarria del podio
+    [[67,0,.16],[67,.17,.16],[67,.34,.16],[72,.51,.45],[76,.98,.2],[79,1.2,1]].forEach(([x,s,d])=>[x,x-12,x-5].forEach((y,k)=>nota(y,t+.05+s,d+.1,k?.12:.32,k?'triangle':'sawtooth')));
+    M.prox=t+2.3;
+  }
+}
+function programarMusica(hasta=.35){                 // deja preparadas las notas de los próximos instantes
+  if (!M.ctx || !M.bus || !M.escena || M.ctx.state==='suspended') return;
+  const p=PIEZAS[M.escena], ya=M.ctx.currentTime;
+  if (M.prox<ya-.1) M.prox=ya+.05;
+  while (M.prox<ya+hasta){
+    const prisa = p.tenso && H && H.fin-Date.now()<5000 ? 1.3 : 1;   // acelera en los últimos 5 segundos
+    const d=30/(p.ppm*prisa);
+    tocarPaso(p,M.paso++,M.prox,d); M.prox+=d;
+  }
+}
+setInterval(()=>programarMusica(), 80);
+function cambiarMusica(){
+  M.si=!M.si; guarda('localStorage','aqnmc-musica',M.si);
+  activarMusica();
+  if (M.salida) M.salida.gain.setTargetAtTime(M.si?1.7:0, M.ctx.currentTime, .04);
+  $$('[data-a=musica]').forEach(b=>{ b.outerHTML=botonMusica(b.classList.contains('claro')); });
+  const b=$('[data-a=musica]'); if (b) b.focus({preventScroll:true});
+}
+const botonMusica = grande => `<button class="${grande?'btn claro':'mus'}" data-a="musica" aria-pressed="${M.si}" ${grande?'':'aria-label="Música"'}>${grande?(M.si?'Quitar música':'Poner música'):`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/>${M.si?'':'<path d="M3 3l18 18" stroke="#cf2138" stroke-width="3"/>'}</svg>`}</button>`;
+
+/* ============================================================
    7. HOST: PANTALLAS
    ============================================================ */
 let pintada = '';
@@ -636,10 +836,11 @@ function pintarHost(){
   else if (H.fase==='pregunta') pintarPregunta();
   else if (H.fase==='resultado') pintarResultado();
   else if (pintada!=='final'){
-    app.innerHTML = finalHTML(datosFinal(), null, `<div class="botonera"><button class="btn" data-a="otra">Jugar otra vez</button><button class="btn claro" data-a="cerrar">Cerrar la sala</button></div>`);
+    app.innerHTML = finalHTML(datosFinal(), null, `<div class="botonera"><button class="btn" data-a="otra">Jugar otra vez<small>Con preguntas nuevas</small></button>${botonMusica(true)}<button class="btn claro" data-a="cerrar">Cerrar la sala</button></div>`);
     scrollTo(0,0);
   }
   pintada = H.fase;
+  musica(H.fase);
 }
 function pintarSala(){
   const ls=listos(), pend=IDS.filter(id=>H.jug[id]&&!H.jug[id].listo);
@@ -658,7 +859,7 @@ function pintarSala(){
       <div class="segm" role="group" aria-labelledby="cuantas">${[1,2,3,4].map(k=>`<button data-a="n" data-n="${k}" aria-pressed="${H.n===k}">${k}</button>`).join('')}</div>
       ${pend.length?`<p>Aún respondiendo: <b>${pend.map(nom).join(', ')}</b>. Si empezáis ya, podrán jugar, pero no saldrán preguntas sobre ellos.</p>`:''}
       <button class="btn" data-a="empezar">Empezar partida</button>`}
-      ${document.fullscreenEnabled&&!document.fullscreenElement?'<button class="enlace" data-a="completa">Pantalla completa</button>':''}
+      <div class="linea" style="font-size:1rem">${botonMusica()}${document.fullscreenEnabled&&!document.fullscreenElement?'<button class="enlace" data-a="completa">Pantalla completa</button>':''}</div>
     </div></section>`;
   if (fa){ const b=$(`[data-a="${fa}"]${fn?`[data-n="${fn}"]`:''}`); if (b) b.focus(); }
 }
@@ -666,7 +867,7 @@ function pintarPregunta(){
   const q=H.qs[H.i], votos=Object.keys(q.votos).length;
   if (pintada!=='pregunta'){
     app.innerHTML = `<section class="juego">
-      <div class="linea"><span>Pregunta ${H.i+1} de ${H.qs.length}</span><span id="votos" aria-live="polite"></span><span class="seg"></span></div>
+      <div class="linea"><span>Pregunta ${H.i+1} de ${H.qs.length}</span><span id="votos" aria-live="polite"></span><span class="fin">${botonMusica()}<span class="seg"></span></span></div>
       <div class="tiempo"><i></i></div>
       <div class="enunciado tarjeta ${q.p.length>75?'larga':''}"><h2>${esc(q.p)}</h2></div>
       <div class="ops">${opcionesHTML(q.ops,'div')}</div></section>`;
@@ -679,7 +880,7 @@ function pintarPregunta(){
 function pintarResultado(){
   const q=H.qs[H.i], ult=H.i+1===H.qs.length, foco=document.activeElement&&document.activeElement.dataset.a==='sig';
   app.innerHTML = `<section class="res"><div>
-      <p class="linea">Pregunta ${H.i+1} de ${H.qs.length}</p><h2>${esc(q.p)}</h2>
+      <div class="linea"><span>Pregunta ${H.i+1} de ${H.qs.length}</span>${botonMusica()}</div><h2>${esc(q.p)}</h2>
       <div class="ops">${opcionesHTML(q.ops,'div',k=>({c:k===q.ok?'si':'no',
         h:`<span class="votos">${Object.keys(q.votos).filter(id=>q.votos[id].o===k).map(id=>`<span title="${nom(id)}">${avatar(id,k===q.ok?'feliz':'triste')}</span>`).join('')}</span>`}))}</div>
     </div><div>
@@ -805,7 +1006,7 @@ setInterval(()=>{                                    // barra de tiempo del móv
 function pintarJugador(){
   const v=J.vista; let clave=v.fase;
   if (v.fase!=='sala') J.editando=false;
-  if (v.fase==='sala') clave = (!v.listo||J.editando) ? 'form-'+v.yo : 'espera';
+  if (v.fase==='sala') clave = (!v.listo||J.editando) ? 'form'+v.partida+'-'+v.yo : 'espera';
   if (v.fase==='pregunta') clave='p'+v.i+'-'+v.mio;
   if (v.fase==='resultado') clave='r'+v.i;
   if (v.fase==='elegir') clave='e'+JSON.stringify(v.pers);
@@ -816,7 +1017,7 @@ function pintarJugador(){
   else if (v.fase==='sala') clave==='espera' ? pintarEspera(v) : pintarFormulario(v.yo);
   else if (v.fase==='pregunta') pintarBotones(v);
   else if (v.fase==='resultado') pintarMiResultado(v);
-  else { app.innerHTML=finalHTML(v, v.yo, '<p class="txtc" style="font-weight:500">Para jugar otra vez, pulsad el botón en la tele.</p>'); confeti(); }
+  else { app.innerHTML=finalHTML(v, v.yo, '<p class="txtc" style="font-weight:500">Para jugar otra vez, pulsad el botón en la tele: os llegarán preguntas nuevas.</p>'); confeti(); }
   if (clave.split('-')[0]!==antes.split('-')[0]) scrollTo(0,0);
 }
 function pintarElegir(v){
@@ -832,10 +1033,11 @@ function extraHTML(e={p:'',ok:'',mal:[]}){
     <p class="error" role="alert" style="margin-top:10px" hidden></p></fieldset>`;
 }
 function pintarFormulario(yo){
-  const b = lee('localStorage', claveBorrador(yo)) || {resp:{},extra:[]};
+  const b = lee('localStorage', claveBorrador(yo)) || {}, temas = J.vista.temas.map(id=>TEMA[id]).filter(Boolean);
+  if (b.partida!==J.vista.partida) b.extra = [];      // partida nueva: las preguntas de familia empiezan de cero
   app.innerHTML = `<form class="form" id="fresp" autocomplete="off">
     <div class="quien">${avatar(yo)}<div><h2>¡Hola, ${nom(yo)}!</h2><p>Responde en secreto. Con ${MINIMO} respuestas ya puedes jugar.</p></div></div>
-    ${TEMAS.map(t=>`<div class="tarjeta preg"><label for="r-${t.id}">${t.form}</label><input class="campo" id="r-${t.id}" data-t="${t.id}" maxlength="60" placeholder="${esc(t.ej)}" value="${esc((b.resp||{})[t.id]||'')}"></div>`).join('')}
+    ${temas.map(t=>`<div class="tarjeta preg"><label for="r-${t.id}">${t.form}</label><input class="campo" id="r-${t.id}" data-t="${t.id}" maxlength="60" placeholder="${esc(t.ej)}" value="${esc((b.resp||{})[t.id]||'')}"></div>`).join('')}
     <div id="extras" style="display:contents">${(b.extra||[]).map(extraHTML).join('')}</div>
     <button type="button" class="btn claro" data-a="mas">Añadir una pregunta sobre la familia<small>Opcional</small></button>
     <button type="button" class="enlace" data-a="soltar">No soy ${nom(yo)}</button>
@@ -849,9 +1051,11 @@ function leerFormulario(){
 function repasarFormulario(){
   const d=leerFormulario(), n=Object.keys(d.resp).length, g=$('#guardar');
   g.disabled = n<MINIMO;
-  g.innerHTML = n<MINIMO ? `Te ${MINIMO-n===1?'falta 1 respuesta':`faltan ${MINIMO-n} respuestas`}` : `Guardar y listo<small>${n} de ${TEMAS.length} respondidas</small>`;
+  g.innerHTML = n<MINIMO ? `Te ${MINIMO-n===1?'falta 1 respuesta':`faltan ${MINIMO-n} respuestas`}` : `Guardar y listo<small>${n} de ${J.vista.temas.length} respondidas</small>`;
   $('[data-a=mas]').hidden = $$('.extra').length>=MAX_EXTRA;
-  guarda('localStorage', claveBorrador(J.vista.yo), d);
+  const previo = lee('localStorage', claveBorrador(J.vista.yo)) || {}, resp = {...previo.resp};
+  $$('[data-t]').forEach(i=>{ resp[i.dataset.t]=i.value.trim(); });
+  guarda('localStorage', claveBorrador(J.vista.yo), {partida:J.vista.partida, resp, extra:d.extra});
 }
 function guardarFormulario(){
   const d=leerFormulario(); let mal=null;
@@ -868,7 +1072,7 @@ function guardarFormulario(){
   });
   if (mal) return mal.scrollIntoView({behavior:'smooth',block:'center'});
   d.extra=d.extra.filter(e=>e.p);
-  if (Object.keys(d.resp).length>=MINIMO && manda({t:'guardar',...d})) J.editando=false;
+  if (Object.keys(d.resp).length>=MINIMO && manda({t:'guardar',partida:J.vista.partida,...d})) J.editando=false;
 }
 function pintarEspera(v){
   app.innerHTML = `<section class="centro txtc"><div class="cara">${avatar(v.yo)}</div><h1 style="font-size:2.8rem">¡Listo, ${nom(v.yo)}!</h1>
@@ -897,14 +1101,16 @@ function pintarMiResultado(v){
    10. EVENTOS
    ============================================================ */
 const ACCIONES = {
-  crear(){ cerrarTodo(); crearSala(); },
-  recuperar(){ const g=lee('localStorage',CLAVE_SALA); if (g){ cerrarTodo(); pintada=''; crearSala(g); } },
+  musica:cambiarMusica,
+  crear(){ activarMusica(); cerrarTodo(); crearSala(); },
+  recuperar(){ activarMusica(); const g=lee('localStorage',CLAVE_SALA); if (g){ cerrarTodo(); pintada=''; crearSala(g); } },
   unirme(){ pantallaCodigo(); },
   inicio(){ cerrarTodo(); pantallaInicio(); },
   n(b){ H.n=+b.dataset.n; cambio(); },
   empezar, sig:siguiente,
   completa(){ document.documentElement.requestFullscreen().catch(()=>{}); },
-  otra(){ $$('.papel').forEach(x=>x.remove()); H.fase='sala'; H.qs=[]; H.i=0; IDS.forEach(id=>{ if (H.jug[id]) H.pts[id]=0; }); cambio(); scrollTo(0,0); },
+  otra(){ $$('.papel').forEach(x=>x.remove()); Object.assign(H, {fase:'sala', qs:[], i:0}, nuevaPartida());
+    IDS.forEach(id=>{ if (H.jug[id]){ H.pts[id]=0; Object.assign(H.jug[id], {listo:false, resp:{}, extra:[]}); } }); cambio(); scrollTo(0,0); },
   cerrar(b){
     if (!b.dataset.seguro){ b.dataset.seguro='1'; b.textContent='¿Seguro? Pulsa otra vez para cerrar'; return; }
     borra('localStorage',CLAVE_SALA); cerrarTodo(); pintada=''; pantallaInicio();
@@ -921,7 +1127,7 @@ const ACCIONES = {
     }
   }
 };
-app.addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if (b && !b.disabled) ACCIONES[b.dataset.a](b); });
+app.addEventListener('click', e=>{ const b=e.target.closest('[data-a]'); if (H) activarMusica(); if (b && !b.disabled) ACCIONES[b.dataset.a](b); });
 app.addEventListener('input', e=>{
   if (e.target.id==='cod') e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
   else if (e.target.closest('#fresp')) repasarFormulario();
